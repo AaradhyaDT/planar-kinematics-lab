@@ -118,8 +118,8 @@ Use a **3-position tactile DIP switch** (bits `SW2 SW1 SW0` = 8 combinations) re
 | `000` | `ADJ_LEFT_90` | Snap-turn **90° Left** in place, pause-scan 15 ms, immediately hand off to `TRACK_AND_ALIGN` if hit $\le 110\text{ cm}$ | L: `-90%`, R: `+90%` for **250 ms** (`W_t=188 mm`; exit early on `FL`/`FC` ToF hit!) | Sec 7.2 text start: opponent on our **left** adjacent side |
 | `001` | `ADJ_RIGHT_90` | Snap-turn **90° Right** in place, early-exit on `FC`/`FR` ToF hit | L: `+90%`, R: `-90%` for **250 ms** (`W_t=188 mm`) | Sec 7.2 text start: opponent on our **right** adjacent side |
 | `010` | `CENTER_PROBE` | Guarded straight burst toward center at 70% PWM to reach the inner Dohyo first & win tie-breaker positioning | L: `+70%`, R: `+70%` for **350 ms** ($\sim 18\text{ cm}$), early-exit on hit $\le 100\text{ cm}$ | Diagram yellow center square / face-to-face start |
-| `011` | `ARC_FLANK_L` | Curved **left-side flank sweep** around center, turning head toward opponent's side | L: `+35%`, R: `+95%` for **420 ms**, then snap right `120 ms` toward center | Face-to-face vs heavy straight wedge / slow tracker |
-| `100` | `ARC_FLANK_R` | Curved **right-side flank sweep** around center, turning head toward opponent's side | L: `+95%`, R: `+35%` for **420 ms**, then snap left `120 ms` toward center | Face-to-face vs opponent favoring left turn/charge |
+| `011` | `ARC_FLANK_L` | Curved **left-side flank sweep** around center, turning head toward opponent's side *(no front early-exit)* | L: `-50%`, R: `+100%` cut (`140 ms`) → L: `+35%`, R: `+95%` arc (`280 ms`) → snap right `150 ms` (`+95%/-95%`) | Face-to-face vs heavy straight wedge / slow tracker |
+| `100` | `ARC_FLANK_R` | Curved **right-side flank sweep** around center, turning head toward opponent's side *(no front early-exit)* | L: `+100%`, R: `-50%` cut (`140 ms`) → L: `+95%`, R: `+35%` arc (`280 ms`) → snap left `150 ms` (`-95%/+95%`) | Face-to-face vs opponent favoring left turn/charge |
 | `101` | `MATADOR_COUNTER` | **Delayed dodge / sidestep**: brief curved reverse-left or lateral pivot to let a blind full-speed rusher whiff past, then snap back inward | L: `-80%`, R: `-20%` for **280 ms** ($\sim 10\text{ cm}$ curve back, `v_avg = 50%`), then spin right **200 ms** to track their flank | Fast blind chargers ("Bullet" bots) with slow edge recovery |
 | `110` *(default)* | `AUTO_SCAN` | **Fail-safe geometry-agnostic start**: immediate simultaneous read of all 5x VL53L0X (`-65°..+65°`); snap toward closest valid hit $\le 110\text{ cm}$; if blind, execute `360°` fast scan alternating bias | Scan-first (`0–60 ms`), then pivot toward bearing | Unknown/ambiguous start geometry or Round 1 blind scouting |
 | `111` | `BENCH_DIAG` | **Motors HARD-DISABLED**; streams CSV of all 5 ToF, 6 TCRT raw/calibrated states, battery V, DIP state over USB-Serial @ 115200 | PWM forced `0`, `R_EN/L_EN = LOW` | Pit inspection, ambient IR calibration, Sec 13 Tech Doc demo |
@@ -134,7 +134,7 @@ Observe the opponent's **first 0.5 s** in Round 1 and **flip the DIP switch betw
 | **Blind Straight Charger ("Bullet")** — rushes full speed across Dohyo | Pick **`MATADOR_COUNTER` (`101`)** or **`ARC_FLANK_L/R` (`011`/`100`)**; let them fly past toward the line, then T-bone their side | If they slow down into a probe, flip back to **`CENTER_PROBE` (`010`)** to seize center first |
 | **Static Spinner / Slow Searcher** — rotates in place looking for us | Pick **`CENTER_PROBE` (`010`)** or direct **`ADJ_LEFT/RIGHT_90` (`000`/`001`)** to close distance fast before they lock on | Mix `ARC_FLANK_L` / `ARC_FLANK_R` so they lose track during their spin phase |
 | **Fast Flanker (Always arcs our right)** | Mirror with **`ADJ_RIGHT_90` (`001`)** or **`ARC_FLANK_L` (`011`)** to present our front wedge straight into their arc | Alternate direction (`000` vs `001`) unpredictably |
-| **Heavy Low-Wedge Pusher (wins frontal stall)** | **Avoid head-on collision!** Run **`ARC_FLANK_L/R` (`011`/`100`)** to strike their rear/side wheel, relying on shorter `STALL_DEADLOCK_BREAK` (`1.2 s`) | Play **tie-breaker center discipline** (Sec 8.1): hold inner ring, dodge late pushes |
+| **Heavy Low-Wedge Pusher (wins frontal stall)** | **Avoid head-on collision!** Run **`ARC_FLANK_L/R` (`011`/`100`)** to strike their rear/side wheel, relying on shorter `STALL_DEADLOCK_BREAK` (`1.4 s`) | Play **tie-breaker center discipline** (Sec 8.1): hold inner ring, dodge late pushes |
 | **Erratic / Uncalibrated Edge Bot** — nearly rings itself out | Pick **`MATADOR_COUNTER` (`101`)**; keep center radius and force them to chase near the white line | Stay conservative on `EDGE_ESCAPE` reverse margin (`220 ms`) |
 
 ---
@@ -145,7 +145,7 @@ Observe the opponent's **first 0.5 s** in Round 1 and **flip the DIP switch betw
 1. **P0 — `SAFETY_STOP`** (Hardware Kill / IR `STOP` / Watchdog Reset) $\rightarrow$ Motors OFF immediately.
 2. **P1 — `EDGE_ESCAPE`** (Front/side TCRT5000 white-line hit with *no* close opponent pressing front) $\rightarrow$ Active brake + reverse + spin inward.
 3. **P2 — `UNDER_PUSH_ESCAPE`** (Rear TCRT5000 `BL`/`BR` white-line hit **AND** opponent detected front-close $\le 18\text{ cm}$ or saturated) $\rightarrow$ **DO NOT reverse off the cliff!** Execute asymmetric pivot-juke/side-peel to escape the push off the opponent's wedge.
-4. **P3 — `STALL_DEADLOCK_BREAK`** (Sustained `PUSH_RAM` for $\ge 1.8\text{ s}$ with no ring-out and flat distance/no edge progress, avoiding the 20 s immobilization fault!) $\rightarrow$ Quick snap-back + 45°–60° angle cut + re-engage flank.
+4. **P3 — `STALL_DEADLOCK_BREAK`** (Sustained `PUSH_RAM` for $\ge 1.4\text{ s}$ with no ring-out and flat distance/no edge progress, avoiding the 20 s immobilization fault!) $\rightarrow$ Quick curved snap-back + 50°–65° angle cut + re-engage flank.
 5. **P4 — `WAIT_START`** (Boot calibration + 5 s countdown + DIP read).
 6. **P5 — `OPENING_GAMBIT`** (One-shot pre-selected routine, preemptible by P0–P2 or early ToF lock).
 7. **P6 — `PUSH_RAM`** (Confirmed center opponent $\le 30\text{ cm}$ or saturated close-range!).
@@ -175,7 +175,7 @@ stateDiagram-v2
 
     PUSH_RAM --> EDGE_ESCAPE : "P1: Front Edge Hit (No Rear Trap)"
     PUSH_RAM --> UNDER_PUSH_ESCAPE : "P2: Rear Edge + Front <= 18cm"
-    PUSH_RAM --> STALL_DEADLOCK_BREAK : "Stall >= 1800ms (No Edge Win)"
+    PUSH_RAM --> STALL_DEADLOCK_BREAK : "Stall >= 1400ms (No Edge Win)"
     PUSH_RAM --> TRACK_AND_ALIGN : "Target Drifts Off-Center > 150ms"
 
     STALL_DEADLOCK_BREAK --> EDGE_ESCAPE : "P1: Edge Hit"
@@ -198,19 +198,19 @@ stateDiagram-v2
     STALL_DEADLOCK_BREAK --> WAIT_START : "IR STOP Signal"
 ```
 
-### 4.3 Detailed Transition & Action Table (Starting Tuning Parameters @ 200 RPM)
-*(All timings are starting baselines for 200 RPM / 70 mm wheel / 1.5 kg; validate in `sim_akhada.py` and on painted wood.)*
+### 4.3 Detailed Transition & Action Table (Wave-3 Tuned Parameters @ 200 RPM)
+*(Synced verbatim with `firmware/include/config_tuning.h` and `firmware/include/fsm_core.h`; verified across 100-trial Python MC & compiled C++ HIL suites, see §6.1.)*
 
 | State | Entry Condition | Motor Output / Action (L, R PWM%) | Exit Condition & Duration | Next State |
 |---|---|---|---|---|
 | `WAIT_START` | Boot or IR `STOP` | `(0, 0)` active brake off (`EN=LOW`), calibrate 6× TCRT5000 (50 samples), assign VL53L0X I2C `0x30..0x34`, read 3-bit DIP | `START_SIG` active $\rightarrow$ wait **5000 ms** (`DIP=111` $\rightarrow$ `BENCH_DIAG`) | `OPENING_GAMBIT` |
-| `OPENING_GAMBIT` | Countdown elapsed | Per Section 3 table | Gambit timer done (`230–480 ms`) OR early ToF hit $\le 100\text{ cm}$ after `60 ms` OR edge hit | `TRACK_AND_ALIGN` / `SEARCH` / `EDGE_ESCAPE` |
-| `SEARCH` | No valid target | Alternate sweep **+ spin** biased by `last_seen_side` (`+55%, -55%` for `450 ms`, then step forward `+55%, +55%` for `250 ms` toward center). **Tie-breaker mode ($t > 90\text{ s}$):** reduce forward step after edge hits, add `150 ms` inward bias so bot camps near center! | Valid gated ToF hit ($3\text{–}120\text{ cm}$, or `<= 85 cm` for 600 ms post-edge) | `TRACK_AND_ALIGN` |
-| `TRACK_AND_ALIGN` | Valid ToF target | Proportional steering on weighted bearing angle $\theta_{\text{err}}$ from 5× ToF: `u_turn = Kp * theta_err` (`Kp` tunes `±65°` $\rightarrow$ `±70%` diff), forward base `+65%` ramping to `+85%` if $|\theta_{\text{err}}| < 15^\circ$ | Centered (`FC` active OR `FL+FR` balanced) & `d <= 30 cm` or **saturated** (`<30 mm` flag) $\rightarrow$ `PUSH_RAM`; lost `> 250 ms` $\rightarrow$ `SEARCH` | `PUSH_RAM` / `SEARCH` |
-| `PUSH_RAM` | Target centered close | **Traction-managed full drive:** ramp `+80% -> +100%` over `80 ms` (anti-wheelspin!), apply slight steering trim (`±15%`) to keep opponent pinned on front wedge centerline | Front edge hit (no rear hit) $\rightarrow$ `EDGE_ESCAPE`; rear hit + front $\le 18\text{ cm}$ $\rightarrow$ `UNDER_PUSH_ESCAPE`; flat push `>= 1800 ms` $\rightarrow$ `STALL_DEADLOCK_BREAK`; lost `> 150 ms` $\rightarrow$ `TRACK_AND_ALIGN` | `EDGE_ESCAPE` / `UNDER_PUSH_ESCAPE` / `STALL_DEADLOCK_BREAK` |
-| `EDGE_ESCAPE` | **Any** `FL`, `FR`, `ML`, `MR` white line (debounced 3 ms) | **Phase 1 (Brake):** `(0, 0)` with `EN=HIGH` active short-brake for **60 ms**.<br>**Phase 2 (Retreat):** Reverse away from triggered side (`-80%, -80%` for **200 ms** on `FL+FR`; curved retreat `-85%, -55%` if only `FL` hit; `-55%, -85%` if only `FR` hit).<br>**Phase 3 (Turn-in):** Spin **110°–140°** away from line (**308–392 ms** @ $W_t=188\text{ mm}$ loaded 80%; 246–313 ms no-load).<br>**Special case `BL`/`BR` alone (no front opponent):** burst **forward** `+85%, +85%` for **180 ms**! | Phases done (total ~530–650 ms); **set `post_edge_gate_timer = 600 ms`** (caps ToF range to `85 cm` to ignore spectators!). Rear hit mid-reverse $\rightarrow$ **immediately jump to `UNDER_PUSH_ESCAPE`!** | `SEARCH` |
-| `UNDER_PUSH_ESCAPE` | `BL` or `BR` white line **AND** (`FC`/`FL`/`FR` $\le 18\text{ cm}$ OR saturated) | **Anti-Suicide Peel Maneuver:** Opponent is physically pushing us backward onto the cliff!<br>1. **DO NOT REVERSE.**<br>2. **Phase 1 (Pivot-Juke, 180 ms):** Pin the *opposite* wheel slightly forward and drive one wheel hard (`+100%, -40%` choosing side with *more* open ToF clearance, or away from triggered rear corner: if `BR` hit, drive `R=+100%, L=-30%` to swing rear left off cliff).<br>3. **Phase 2 (Arc-Break Forward, 220 ms):** `+95%, +55%` tangential slide past opponent's flank! *(Cooldowngate: max 2 consecutive triggers then widen turn to `180°`.)* | `400 ms` total; immediately checks `FL`/`FR` if peeling hits another rim | `TRACK_AND_ALIGN` / `SEARCH` |
-| `STALL_DEADLOCK_BREAK` | `PUSH_RAM` active $\ge 1800\text{ ms}$ with `|d_change| < 4 cm` (or rear not retreating & no ring-out) | Breaks stalemate & prevents **20 s immobilization technical fault**:<br>1. **Snap-Back:** `-85%, -85%` for **140 ms** (~9 cm separation off their wedge).<br>2. **Cut Angle:** Spin `50°–65°` (**140–182 ms** @ $W_t=188\text{ mm}$) toward freer side (`SL`/`SR` ToF compare; alternate L/R each stall!).<br>3. **Short Flank Surge:** `+90%, +65%` for **220 ms** to strike side corner! | `500–542 ms` elapsed (aborts immediately on any edge hit) | `TRACK_AND_ALIGN` / `SEARCH` |
+| `OPENING_GAMBIT` | Countdown elapsed | Per Section 3 table (`ARC_FLANK_L/R` uses `140 ms` cut + `280 ms` arc + `150 ms` snap, no front early-exit) | Gambit timer done (`250–570 ms`) OR early ToF hit $\le 100\text{ cm}$ after `60 ms` (`000–010`, `101` Phase 2) OR edge hit | `TRACK_AND_ALIGN` / `SEARCH` / `EDGE_ESCAPE` |
+| `SEARCH` | No valid target | Alternate sweep **+ spin** biased by `last_seen_side` (`+55%, -55%` for `450 ms`, then step forward `+55%, +55%` for `250 ms` toward center). **Tie-breaker mode ($t > 90\text{ s}$):** `500 ms` spin / `120 ms` step + `150 ms` post-edge inward reclaim bias! | Valid gated ToF hit ($3\text{–}120\text{ cm}$, or `<= 85 cm` for 600 ms post-edge) | `TRACK_AND_ALIGN` |
+| `TRACK_AND_ALIGN` | Valid ToF target | Proportional steering on weighted bearing angle $\theta_{\text{err}}$ from 5× ToF: `u_turn = clamp(theta_err_rad * KP_STEER_RAD * 125, ±85%)` with **`KP_STEER_RAD = 0.617` rad⁻¹**. Forward base **`90%`** (`|err| < 15°`), **`55%`** (`15°–32°`), or anti-orbit **`12%`** (`|err| > 32°`, `ALIGN_THROTTLE_PCT = 12`). | Centered (`FC` active OR `|bearing| <= 35°`) & `d <= 30 cm` or **saturated** (`<30 mm` flag) $\rightarrow$ `PUSH_RAM`; lost `> 250 ms` $\rightarrow$ `SEARCH` | `PUSH_RAM` / `SEARCH` |
+| `PUSH_RAM` | Target centered close | **Traction-managed full drive:** ramp `+85% -> +100%` over `80 ms` (anti-wheelspin!), apply steering trim (`±35%`) to keep opponent pinned on front wedge centerline | Front edge hit (no rear hit) $\rightarrow$ `EDGE_ESCAPE`; rear hit + front $\le 18\text{ cm}$ $\rightarrow$ `UNDER_PUSH_ESCAPE`; flat push `>= 1400 ms` (`STALL_TRIGGER_MS`, reset if `v_fwd > 140 mm/s` or `|Δd| >= 40 mm`) $\rightarrow$ `STALL_DEADLOCK_BREAK`; lost `> 150 ms` $\rightarrow$ `TRACK_AND_ALIGN` | `EDGE_ESCAPE` / `UNDER_PUSH_ESCAPE` / `STALL_DEADLOCK_BREAK` |
+| `EDGE_ESCAPE` | **Any** `FL`, `FR`, `ML`, `MR` white line (debounced 3 ms) | **Phase 1 (Brake):** `(0, 0)` with `EN=HIGH` active short-brake for **60 ms**.<br>**Phase 2 (Retreat):** Reverse away from triggered side (`-80%, -80%` for **200 ms** on `FL+FR`; curved retreat `-85%, -55%` if only `FL` hit; `-55%, -85%` if only `FR` hit).<br>**Phase 3 (Turn-in):** Spin **110°–140°** away from line (**350 ms** nominal, `EDGE_SPIN_MS = 350`).<br>**Special case `BL`/`BR` alone (no front opponent):** burst **forward** `+85%, +85%` for **180 ms** (`REAR_SURGE_MS`). | Phases done (`610 ms` front escape); **set `post_edge_gate_timer = 600 ms`** (caps ToF range to `85 cm` to ignore spectators!). Rear hit mid-reverse $\rightarrow$ **immediately jump to `UNDER_PUSH_ESCAPE`!** | `SEARCH` |
+| `UNDER_PUSH_ESCAPE` | `BL` or `BR` white line **AND** (`FC`/`FL`/`FR` $\le 18\text{ cm}$ OR saturated) | **Anti-Suicide Peel Maneuver:** Opponent is physically pushing us backward onto the cliff!<br>1. **DO NOT REVERSE.**<br>2. **Phase 1 (Pivot-Juke, `130 ms`, `UNDER_PUSH_PEEL_MS`):** Drive **`+100%, -15%`** (or `-15%, +100%`) away from triggered rear corner / toward freer ToF side. **`ML`/`MR` side-edge preemption is blocked during Phase 1** so `EDGE_ESCAPE` never brakes mid-peel! *(Consecutive trigger within `1.5 s` widens Phase 1 by `+100 ms`.)*<br>3. **Phase 2 (Arc-Break Forward, `270 ms`, `UNDER_PUSH_ARC_MS`):** **`+100%, +50%`** (or `+50%, +100%`) tangential slide past opponent's flank! | `400 ms` nominal total; immediately checks `FL`/`FR` in Phase 2 | `TRACK_AND_ALIGN` / `SEARCH` |
+| `STALL_DEADLOCK_BREAK` | `PUSH_RAM` active $\ge 1400\text{ ms}$ with `|d_change| < 4 cm` (`STALL_DELTA_MM = 40`) | Breaks stalemate & prevents **20 s immobilization technical fault**:<br>1. **Curved Snap-Back (`140 ms`, `STALL_BACK_MS`):** `-95%, -35%` (or `-35%, -95%`) off their wedge centerline.<br>2. **Cut Angle (`160 ms`, `STALL_CUT_MS`):** Spin `±95%` toward freer side (`SL`/`SR` ToF compare; alternate L/R on tie!).<br>3. **Short Flank Surge (`220 ms`, `STALL_SURGE_MS`):** `+100%, +65%` (or `+65%, +100%`) to strike side corner! | `520 ms` elapsed (aborts immediately on any edge hit) | `TRACK_AND_ALIGN` / `SEARCH` |
 
 ### 4.4 Edge-Sensor Corner Mapping (6× Active TCRT5000 — 6× Lean / 10× Spares BOM)
 Do **not** mount all 10–15 TCRT5000s (wastes GPIO, adds IR floor-scatter & power draw, clutters wiring). Mount **6× active TCRT5000** recessed inside black matte light-blocking skirts with **lens at `5–7 mm`** above the Dohyo and **black skirt clearance `3.0–3.5 mm`** (`[ESTIMATED]`, aligned with `chassis-mech.md`):
@@ -252,7 +252,7 @@ Power all 6× TCRT5000 modules from **`3.3 V`** (aligned with `elec-bom-audit.md
 
 | Sensor Group | Active Count | Placement Angles (from nose `0°`) | Mode / Timing | Why |
 |---|---|---|---|---|
-| **VL53L0X (ToF)** | **5** (all BOM units!) | **`[-65°, -26°, 0°, +26°, +65°]`** *(alt. tight zero-gap: `[-50°, -25°, 0°, +25°, +50°]`)* | High-Speed mode (**20 ms** timing budget), continuous back-to-back, I2C **400 kHz**, unique addresses `0x30..0x34` via `XSHUT` | Narrow 25° laser FoV `[DATASHEET]`, zero acoustic crosstalk, unaffected by opponent paint color, 50 Hz per-sensor update (~20 ms) |
+| **VL53L0X (ToF)** | **5** (all BOM units!) | **`[-65°, -26°, 0°, +26°, +65°]`** *(alt. tight zero-gap: `[-50°, -25°, 0°, +25°, +50°]`)* | High-Speed mode (**20 ms** timing budget), continuous back-to-back, I2C **`100 kHz`** (shared w/ `PCF8574`), unique addresses `0x30..0x34` via `XSHUT` | Narrow 25° laser FoV `[DATASHEET]`, zero acoustic crosstalk, unaffected by opponent paint color, 50 Hz per-sensor update (~20 ms) |
 | **TCRT5000 (IR Edge)** | **6** (of 15 BOM) | `FL, FR, ML, MR, BL, BR` | Analog `AO` on ADC1, 1 kHz poll, 3 ms debounce | Ultra-low latency boundary detection + side-push & rear-cliff protection |
 | **HC-SR04 (Ultrasonic)** | **0 active** *(1 optional rear)* | Dropped from primary loop (5× saved as **Drishti** / lab spares!) | *If 1 rear added:* 60 ms ping max (`5V->3.3V` ECHO divider required!) | **5× HC-SR04 rejected** due to acoustic crosstalk + 60 ms cycle `[DATASHEET]` |
 
@@ -278,7 +278,7 @@ Because the Dohyo sits elevated ($30\text{ cm}$) with **no wall**, an outward-fa
 1. **VL53L0X `RangeStatus` & Saturation Cure:**
    - If hardware flags **phase/min-range/SPAD saturation** *while* previous valid sample was `< 150 mm` (or `raw < 30 mm` with strong signal rate), **map distance = `0 mm` (CONTACT!)** — never discard as "no target"! `[DATASHEET]`
    - Discard `RangeStatus == Signal Fail` / `Sigma Fail` / `Out of Bounds (> 1900 mm)` (treat as `NO_TARGET`).
-2. **Median-of-3 Temporal Filter:** Eliminates single-frame laser glints off metallic edges (adds at most 1 sample lag).
+2. **Median-of-3 Temporal Filter (Valid-Only):** Computes the median across valid readings only, eliminating single-frame glint outliers without adding a `60 ms` spin-acquisition blind lag (Stage-4 2-hit persistence handles residual single-frame glints).
 3. **Dynamic Ring-Diameter Confidence Gate ($D_{\max}$):**
    - Standard `SEARCH` / `TRACK_AND_ALIGN`: **`R_max = 120 cm`** (strictly $< 152.4\text{ cm}$ Dohyo diameter — ignores edge crowds!).
    - Post-`EDGE_ESCAPE` (`600 ms` window while turning near perimeter facing outward): tighten to **`R_max = 85 cm`**.
@@ -291,7 +291,7 @@ Because the Dohyo sits elevated ($30\text{ cm}$) with **no wall**, an outward-fa
 All 5× VL53L0X share hardcoded default I2C address **`0x29`** `[DATASHEET]`:
 1. Drive all 5 `XSHUT` pins `LOW` for `10 ms` (full hardware shutdown).
 2. Sequentially pull `XSHUT[i]` `HIGH`, wait `5 ms`, initialize at `0x29`, call `setAddress(0x30 + i)`, configure `setMeasurementTimingBudget(20000)` (`20 ms` high-speed mode), start `startContinuous(0)` back-to-back!
-3. Run I2C at **400 kHz Fast-Mode** (keep pull-ups `2.2–4.7 kΩ` to `3.3 V` — verify onboard breakout pull-ups don't pull down too hard when 5 modules sit in parallel! Parallel `10 kΩ × 5 = 2 kΩ` is right at the ideal floor!).
+3. Run shared I2C at **`100 kHz` (`I2C_CLOCK_HZ = 100000`)** to stay strictly inside the standard `PCF8574` ceiling *(keep pull-ups `2.2–4.7 kΩ` to `3.3 V`; verify onboard breakout pull-ups don't pull down too hard when 5 modules sit in parallel — `10 kΩ × 5 = 2.0 kΩ` parallel is right at the ideal floor, so leave carrier `R_SDA`/`R_SCL` DNP if already `≤ 2.2 kΩ`)*. Switch to `400 kHz` only if upgrading to `MCP23008`/`TCA9534`.
 4. **Runtime Bus-Hang Recovery:** If any sensor throws NACK or times out $> 80\text{ ms}$, execute 9-clock manual SCL toggle recovery + `XSHUT` full re-init sequence for the hung channel without halting Core 1 `EDGE_ESCAPE`!
 
 ### 5.5 Dual-Core ESP32-S3 (N16R8) FreeRTOS Architecture
@@ -311,7 +311,7 @@ All 5× VL53L0X share hardcoded default I2C address **`0x29`** `[DATASHEET]`:
 |    - ALSO sets direct volatile edge_trip_flag!    - Execute Priority FSM (P0 -> P8)  |
 |                                                   - Asymmetric slew-rate PWM ramp:   |
 |  [ToF_Task]    Prio 4 | ~50 Hz / 20 ms cycle        Accel max +12%/5ms (anti-spin)   |
-|    - I2C 400 kHz poll 5x VL53L0X (0x30..0x34)       Brake/reverse instant (0 ramp!)  |
+|    - I2C 100 kHz poll 5x VL53L0X (0x30..0x34)       Brake/reverse instant (0 ramp!)  |
 |    - Saturation->0mm, Median-of-3, Range gate     - Battery-V compensation (optional)|
 |    - Auto I2C 9-clk + XSHUT recovery on NACK      - Feed esp_task_wdt (500 ms WDT)   |
 |                                                   - Drive BTS7960 LEDC PWM @ 20 kHz  |
@@ -327,23 +327,19 @@ All 5× VL53L0X share hardcoded default I2C address **`0x29`** `[DATASHEET]`:
 
 ## 6. Verification, Match-Day Adaptation & Drishti Reusability
 
-### 6.1 2D Python Simulation Test Plan (`sim_akhada.py`)
-Build a fast headless 2D rigid-body simulator (pure Python + NumPy, optional Matplotlib replay) **before competition week** to falsify bugs cheaply:
-1. **Physics Model:** Circular Dohyo ($R = 76.2\text{ cm}$, $w_{\text{line}} = 2.54\text{ cm}$), 2-wheel differential drive kinematics with inertia, Coulomb friction clamping ($a_{\max} = \mu g$, sweep $\mu \in \{0.6, 0.8, 1.0, 1.2\}$), battery voltage factor ($11.1\text{–}12.6\text{ V}$).
-2. **Sensor Noise Model:** 6× TCRT5000 exact chassis offsets with `3 ms` debounce & `1%` random false-speck injection; 5× VL53L0X rays (`25°` FoV cone, `20 ms` sample period, `30 mm` deadband saturation, `±3%` Gaussian noise, plus random spectator ring objects at `130–180 cm`!).
-3. **Adversarial Opponent Suite (5 Archetypes):**
-   - `Bullet_Charger` (full-speed blind straight rush)
-   - `Flank_Sweeper` (curved left/right opening + fast lock)
-   - `Center_Turret` (spins on center, aggressive close push)
-   - `Heavy_Wedge_Pusher` ($1.3\times$ effective push force advantage head-on!)
-   - `Random_Erratic` (unpredictable jukes & pauses)
-4. **Test Matrix & Acceptance Gates (100 Monte Carlo trials per cell, ±15° start heading jitter, both Sec 7.2 adjacent-left/right AND center yellow-square starts):**
-   - **Self-ring-out rate (no opponent):** **`0 / 100`** across all $\mu \in [0.6, 1.2]$ at 200 RPM (`<= 2%` worst-case if testing 300 RPM).
-   - **Anti-spectator false charge:** **`0 / 100`** charges triggered by static targets at `130–180 cm`.
-   - **Opening matchability:** Appropriate gambit beats matching archetype with **`>= 70%` win rate**.
-   - **Under-push survival:** Survive `>= 40%` of rear-cliff engagements via `UNDER_PUSH_ESCAPE` peel (vs `0%` baseline when reversing!).
-   - **Stall timeout safety:** **`0`** rounds remaining locked $> 3.0\text{ s}$ without triggering `STALL_DEADLOCK_BREAK`.
-   - **Parameter Sweep:** Output optimal `edge_brake_ms`, `edge_rev_ms`, `stall_timeout_ms`, and `Kp_steer` directly into a `config_tuning.h` header.
+### 6.1 Simulation & Wave-3 Compiled C++ HIL Verification (`sim/sim_akhada.py`, `firmware/test/hil_cli.cpp`)
+Both the headless Python reference FSM (`sim/sim_akhada.py --trials 100 --seed 42`, `39.30 s`) and the **compiled C++17 production FSM bridge** (`sim/sim_akhada.py --cpp-hil --trials 100 --seed 42`, `103.22 s`, driving `sumo::SumoFSM` + `ToFFilter` directly via `firmware/test/hil_cli.cpp`) pass **5/5 acceptance gates**:
+
+| Acceptance Gate | Target | Python MC (`mc-report.md`) | Compiled C++ HIL (`--cpp-hil`) | Status |
+|---|---|---|---|---|
+| **(a) Self-Ring-Out** (`mu ∈ {0.6, 0.8, 1.0, 1.2}` @ 12.6 V) | `0 / 100` each | `0 / 100` each (min rim `+8.87 cm`) | `0 / 100` each | **PASS** |
+| **(b) Anti-Spectator** (static targets `130–180 cm`) | `0 / 100` | `0 / 100` (`0` false charges) | `0 / 100` (`0` false charges) | **PASS** |
+| **(c) Opening Matchability** (5 archetypes, `center` & `adj90`, ±15° jitter) | `≥ 70.0%` | min `71.0%` / mean `91.2%` | min `71.0%` / mean `90.0%` | **PASS** |
+| **(d) Rear-Cliff Survival** (`UNDER_PUSH_ESCAPE` vs `Heavy_Wedge_Pusher`) | `≥ 40.0%` | `74.0%` vs `0.0%` baseline | `63.0%` vs `0.0%` baseline | **PASS** |
+| **(e) Stall Timeout Safety** (unrecovered lock `> 3.0 s`) | `0` | `0` (max lock `1400 ms`) | `0` violations | **PASS** |
+
+- **Host C++17 Unit Tests (`firmware/test/test_fsm.cpp`):** `17 passed, 0 failed` under `g++ -std=c++17 -Wall -Wextra -Werror`, plus compile checks for all 3 `EVENT_PROFILE` builds (`1, 2, 3`) and `0` wireless header includes across `firmware/`.
+- **Why Tuning Worked (`sim/mc-report.md` §5.4):** (1) `140 ms` `ARC_FLANK_L/R` cut beats the `13.6 cm` center bumper gap; (2) `12%` anti-orbit throttle when `|bearing| > 32°` snaps `FC` onto close targets; (3) blocking `ML/MR` preemption during Phase-1 `130 ms` `UNDER_PUSH_ESCAPE` raised rear-cliff survival from `0.0%` naive reverse to `63.0%` (C++ HIL) / `74.0%` (Python MC); (4) valid-only Median-of-3 removed `60 ms` spin-acquisition lag while keeping `0` spectator false charges.
 
 ### 6.2 Match-Day Pit Checklist (Quick Turnaround Between Rounds)
 1. **LiPo Check:** Rest voltage $12.3\text{–}12.6\text{ V}$ (freshly charged pack for elimination rounds; swap at $< 11.4\text{ V}$ resting to preserve punch & stopping consistency).
@@ -351,17 +347,16 @@ Build a fast headless 2D rigid-body simulator (pure Python + NumPy, optional Mat
 3. **Venue Ambient IR Boot Test:** Put bot on actual Dohyo in `BENCH_DIAG` (`111`), confirm all 6 TCRT5000 black/white margins clear threshold cleanly under hall spotlights, and verify VL53L0X sees no phantom hits $< 120\text{ cm}$ when ring is empty.
 4. **Pre-Round DIP Checklist (Callout Card):** Verify start geometry $\rightarrow$ flip `SW2..0` $\rightarrow$ confirm `START_SIG` mode (`DIP4`) $\rightarrow$ dry-check emergency power switch reachability $\rightarrow$ verify unplugged USB & solid green Radio-Off LED.
 
-### 6.3 Reusability for **Drishti** Robotics Event (EPC Request — Karun Dahal)
-Public sources identify no single standalone "Drishti" robotics rulebook separate from standard **Kantipur Engineering College (KEC LITE / EPC)** event categories (commonly **Line Following Robot [LFR], Robo Race, Maze Solver, Robo Soccer, Robo Sumo**) `[TO VERIFY — confirm exact Drishti category rules with Karun Dahal]`.
+### 6.3 Reusability for **Drishti** Robotics Event (`firmware/include/bsp_hal.h`)
+Public sources identify no single standalone "Drishti" robotics rulebook separate from standard **Kantipur Engineering College (KEC LITE / EPC)** event categories `[TO VERIFY — confirm exact Drishti category rules with EPC]`.
 
-Architect the ESP32-S3 firmware with a thin **hardware abstraction layer (HAL)** (`bsp_motor.h`, `bsp_tcrt.h`, `bsp_tof.h`) and compile-time `EVENT_PROFILE` so **>85% of the hardware & codebase transfers intact**:
+`firmware/include/bsp_hal.h` implements a pure C++17 compile-time `EVENT_PROFILE` selector (zero Arduino/wireless headers) plus non-blocking `BENCH_DIAG` LED/buzzer fault-code synthesis (`NONE`, `COUNTDOWN`, `SAFETY_STOP`, `I2C_RECOVERY`, `TOF_INIT_FAIL`, `LOW_BATTERY`, `BENCH_DIAG`) and `vbatAdcToMv()` (`100 kΩ / 22 kΩ` divider, `10.5 V` 3S warning floor):
 
-| Drishti / KEC Event Category | Reused Sumo Hardware | Reused Spare BOM Parts | Firmware Profile Swap (`EVENT_PROFILE`) |
-|---|---|---|---|
-| **Line Following (LFR)** | ESP32-S3, 2× 12 V motors, BTS7960, 3S LiPo, baseplate | Mount **5–8× spare TCRT5000** as dense front linear bar | Swap FSM $\rightarrow$ PID line-tracker (same 1 kHz ADC1 calibration & debounce!) |
-| **Maze Solver** | Same chassis + ESP32-S3 | 3× VL53L0X (`L, F, R`) + TCRT5000 junction bar | Swap FSM $\rightarrow$ wall-follow / flood-fill solver |
-| **Obstacle / Autonomous Race** | Same drivetrain + 5× VL53L0X array | Optional 1–2× spare HC-SR04 for wide soft obstacles | Swap FSM $\rightarrow$ potential-field / vector steering |
-| **Robo Soccer / Manual Race** | Chassis, BTS7960, 3S LiPo, ESP32-S3 | Re-enable Wi-Fi/BLE/ESP-NOW **in Drishti build only** (isolated `#ifdef`) | Swap autonomy for teleop controller |
+| `EVENT_PROFILE` Macro | Active Sensors (`ToF` / `TCRT`) | Start Delay | Active Control Mode | Reused Spare Hardware |
+|---|---|---:|---|---|
+| **`PROFILE_YANTRA_SUMO` (`1`)** | `5` ToF / `6` TCRT | `5000 ms` | Corner-aware `use_edge_escape = true` (zero RF) | Baseline Yantra X build |
+| **`PROFILE_DRISHTI_LFR` (`2`)** | `1` ToF / `6` TCRT | `0 ms` | Line-tracking PID (`use_line_pid = true`) | Repurpose 6× TCRT (or add spares as bar) |
+| **`PROFILE_DRISHTI_MAZE` (`3`)** | `5` ToF / `2` TCRT | `0 ms` | Wall-follow / flood-fill (`use_maze_wall_follow = true`) | Front TCRT pair for cell markers |
 
 ### 6.4 Mapping to Yantra X Sec 13 Technical Documentation (PDF, 3–5 Pages)
 Drop the following artifacts directly into the mandatory Tech Doc sections:
@@ -379,5 +374,5 @@ Drop the following artifacts directly into the mandatory Tech Doc sections:
 1. **`[TO VERIFY w/ RAN — Kiran Khatri]`** Confirm start trigger (IR Sony SIRC vs RC5 vs manual button + 5 s delay), exact start-zone geometry (Sec 7.2 adjacent square vs diagram center square), and ring-out definition (white line touch vs drop off).
 2. **`[TO VERIFY w/ EPC — Karun Dahal]`** Confirm exact **Drishti** robotics sub-event rules to lock spare TCRT5000/HC-SR04 header breakouts.
 3. **`[CROSS-CHECK w/ chassis-mech.md]`** Lock verified $W_t = 188\text{ mm}$, `FL/FR` offset ($90\text{ mm}$ center / $98\text{ mm}$ front edge ahead of axle), TCRT5000 lens `5–7 mm` / skirt `3.0–3.5 mm`, VL53L0X recess depth (`20–25 mm` per updated `chassis-mech.md`, clearing ST 30 mm min range when bumper faces touch!), and tire durometer (Shore A20 silicone target $\mu_s \ge 1.0$).
-4. **`[CROSS-CHECK w/ elec-bom-audit.md]`** Lock exact ESP32-S3-N16R8 GPIO map (excluding reserved `33–37`, 6× TCRT5000 `AO` on ADC1 at **`3.3 V`**, 5× `XSHUT`, `START_SIG`, `74HCT244` for BTS7960 PWM/EN, and **`PCF8574` (`0x20`)** on I2C `GPIO 9/10` for 4-bit DIP + buzzer — **confirm 100 kHz vs 400 kHz bus compatibility** or upgrade expander to `MCP23008`/`TCA9534` if keeping VL53L0X at 400 kHz!).
+4. **`[SYNCED — elec/netlist.json]`** ESP32-S3-N16R8 GPIO map locked in `firmware/include/pins.h` (`23` unique GPIOs, `0` forbidden, `6× TCRT5000` on ADC1 at `3.3 V`, `5× XSHUT` open-drain, `2× 74HCT244` BTS7960 buffers, `PCF8574` at `0x20` on **`100 kHz`** shared I2C `GPIO 9/10`, `100k/22k` divider on `GPIO 8`). Verify hardware pull-ups and bench rails per `elec/bringup-checklist.md`.
 5. **Bench-measure motors** on 3S LiPo (true RPM, mass vs 180 g BOM, stall torque, and stall current vs 15.75 A combined worst-case) before evaluating 300 RPM swap.
