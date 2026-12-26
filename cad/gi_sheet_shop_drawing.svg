@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="420mm" viewBox="0 0 297 420">
+<rect x="0" y="0" width="297" height="420" fill="#ffffff"/>
+<rect x="8" y="8" width="281" height="404" fill="none" stroke="#9ca3af" stroke-width="0.3"/>
+<text x="15" y="20" font-family="Arial, sans-serif" font-size="6" font-weight="bold" fill="#111827">YANTRA X AUTONOMOUS AKHADA — GI SHEET FLAT PATTERNS (1:1 mm)</text>
+<text x="15" y="26.5" font-family="Arial, sans-serif" font-size="3.6" fill="#4b5563">Black = CUT_OUTER | Red = CUT_INNER | Green Dashed = BEND UP 90 deg (+1.0 mm bend allowance) | Blue = CENTERLINE</text>
+<line x1="230" y1="22" x2="280" y2="22" stroke="#111111" stroke-width="0.6"/>
+<line x1="230" y1="19.5" x2="230" y2="24.5" stroke="#111111" stroke-width="0.5"/>
+<line x1="280" y1="19.5" x2="280" y2="24.5" stroke="#111111" stroke-width="0.5"/>
+<text x="242" y="19" font-family="Arial, sans-serif" font-size="3.5" fill="#111827">50.0 mm CHECK</text>
+<line x1="50.000" y1="210.000" x2="65.000" y2="210.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="65.000" y1="210.000" x2="65.000" y2="215.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="65.000" y1="215.000" x2="69.000" y2="215.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="69.000" y1="215.000" x2="69.000" y2="230.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="69.000" y1="230.000" x2="95.000" y2="230.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="95.000" y1="230.000" x2="95.000" y2="223.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="95.000" y1="223.000" x2="135.000" y2="223.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="135.000" y1="223.000" x2="135.000" y2="230.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="135.000" y1="230.000" x2="191.000" y2="230.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="191.000" y1="230.000" x2="191.000" y2="215.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="191.000" y1="215.000" x2="195.000" y2="215.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="195.000" y1="215.000" x2="195.000" y2="259.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="195.000" y1="259.000" x2="233.000" y2="259.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="233.000" y1="259.000" x2="233.000" y2="215.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="233.000" y1="215.000" x2="215.000" y2="215.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="215.000" y1="215.000" x2="215.000" y2="211.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="215.000" y1="211.000" x2="230.000" y2="211.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="230.000" y1="211.000" x2="230.000" y2="79.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="230.000" y1="79.000" x2="215.000" y2="79.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="215.000" y1="79.000" x2="215.000" y2="75.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="215.000" y1="75.000" x2="233.000" y2="75.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="233.000" y1="75.000" x2="233.000" y2="31.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="233.000" y1="31.000" x2="195.000" y2="31.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="195.000" y1="31.000" x2="195.000" y2="75.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="195.000" y1="75.000" x2="191.000" y2="75.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="191.000" y1="75.000" x2="191.000" y2="60.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="191.000" y1="60.000" x2="135.000" y2="60.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="135.000" y1="60.000" x2="135.000" y2="67.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="135.000" y1="67.000" x2="95.000" y2="67.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="95.000" y1="67.000" x2="95.000" y2="60.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="95.000" y1="60.000" x2="69.000" y2="60.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="69.000" y1="60.000" x2="69.000" y2="75.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="69.000" y1="75.000" x2="65.000" y2="75.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="65.000" y1="75.000" x2="65.000" y2="80.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="65.000" y1="80.000" x2="50.000" y2="80.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="50.000" y1="80.000" x2="50.000" y2="210.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="71.500" y1="208.000" x2="82.500" y2="208.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 82.500 208.000 A 1.500 1.500 0 0 0 84.000 206.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="84.000" y1="206.500" x2="84.000" y2="199.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 84.000 199.500 A 1.500 1.500 0 0 0 82.500 198.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="82.500" y1="198.000" x2="71.500" y2="198.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 71.500 198.000 A 1.500 1.500 0 0 0 70.000 199.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="70.000" y1="199.500" x2="70.000" y2="206.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 70.000 206.500 A 1.500 1.500 0 0 0 71.500 208.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="71.500" y1="92.000" x2="82.500" y2="92.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 82.500 92.000 A 1.500 1.500 0 0 0 84.000 90.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="84.000" y1="90.500" x2="84.000" y2="83.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 84.000 83.500 A 1.500 1.500 0 0 0 82.500 82.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="82.500" y1="82.000" x2="71.500" y2="82.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 71.500 82.000 A 1.500 1.500 0 0 0 70.000 83.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="70.000" y1="83.500" x2="70.000" y2="90.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 70.000 90.500 A 1.500 1.500 0 0 0 71.500 92.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="199.500" y1="245.000" x2="210.500" y2="245.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 210.500 245.000 A 1.500 1.500 0 0 0 212.000 243.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="212.000" y1="243.500" x2="212.000" y2="236.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 212.000 236.500 A 1.500 1.500 0 0 0 210.500 235.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="210.500" y1="235.000" x2="199.500" y2="235.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 199.500 235.000 A 1.500 1.500 0 0 0 198.000 236.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="198.000" y1="236.500" x2="198.000" y2="243.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 198.000 243.500 A 1.500 1.500 0 0 0 199.500 245.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="199.500" y1="55.000" x2="210.500" y2="55.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 210.500 55.000 A 1.500 1.500 0 0 0 212.000 53.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="212.000" y1="53.500" x2="212.000" y2="46.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 212.000 46.500 A 1.500 1.500 0 0 0 210.500 45.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="210.500" y1="45.000" x2="199.500" y2="45.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 199.500 45.000 A 1.500 1.500 0 0 0 198.000 46.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="198.000" y1="46.500" x2="198.000" y2="53.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 198.000 53.500 A 1.500 1.500 0 0 0 199.500 55.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="144.500" y1="203.000" x2="165.500" y2="203.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 165.500 203.000 A 1.500 1.500 0 0 0 167.000 201.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="167.000" y1="201.500" x2="167.000" y2="200.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 167.000 200.500 A 1.500 1.500 0 0 0 165.500 199.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="165.500" y1="199.000" x2="144.500" y2="199.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 144.500 199.000 A 1.500 1.500 0 0 0 143.000 200.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="143.000" y1="200.500" x2="143.000" y2="201.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 143.000 201.500 A 1.500 1.500 0 0 0 144.500 203.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="144.500" y1="91.000" x2="165.500" y2="91.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 165.500 91.000 A 1.500 1.500 0 0 0 167.000 89.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="167.000" y1="89.500" x2="167.000" y2="88.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 167.000 88.500 A 1.500 1.500 0 0 0 165.500 87.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="165.500" y1="87.000" x2="144.500" y2="87.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 144.500 87.000 A 1.500 1.500 0 0 0 143.000 88.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="143.000" y1="88.500" x2="143.000" y2="89.500" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 143.000 89.500 A 1.500 1.500 0 0 0 144.500 91.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="225.000" cy="235.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="225.000" cy="55.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="217.000" cy="249.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="217.000" cy="225.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="217.000" cy="65.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="217.000" cy="41.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="223.000" cy="197.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="223.000" cy="165.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="223.000" cy="125.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="223.000" cy="93.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="101.000" cy="203.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="101.000" cy="169.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="129.000" cy="203.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="129.000" cy="169.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="101.000" cy="121.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="101.000" cy="87.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="129.000" cy="121.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="129.000" cy="87.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="89.000" cy="207.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="137.000" cy="207.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="189.000" cy="207.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="89.000" cy="83.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="137.000" cy="83.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="189.000" cy="83.000" r="1.700" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="78.000" y1="189.000" x2="90.000" y2="189.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 90.000 189.000 A 5.000 5.000 0 0 0 95.000 184.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="95.000" y1="184.000" x2="95.000" y2="106.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 95.000 106.000 A 5.000 5.000 0 0 0 90.000 101.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="90.000" y1="101.000" x2="78.000" y2="101.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 78.000 101.000 A 5.000 5.000 0 0 0 73.000 106.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="73.000" y1="106.000" x2="73.000" y2="184.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 73.000 184.000 A 5.000 5.000 0 0 0 78.000 189.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="148.000" y1="189.000" x2="162.000" y2="189.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 162.000 189.000 A 5.000 5.000 0 0 0 167.000 184.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="167.000" y1="184.000" x2="167.000" y2="156.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 167.000 156.000 A 5.000 5.000 0 0 0 162.000 151.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="162.000" y1="151.000" x2="148.000" y2="151.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 148.000 151.000 A 5.000 5.000 0 0 0 143.000 156.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="143.000" y1="156.000" x2="143.000" y2="184.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 143.000 184.000 A 5.000 5.000 0 0 0 148.000 189.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="148.000" y1="139.000" x2="162.000" y2="139.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 162.000 139.000 A 5.000 5.000 0 0 0 167.000 134.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="167.000" y1="134.000" x2="167.000" y2="106.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 167.000 106.000 A 5.000 5.000 0 0 0 162.000 101.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="162.000" y1="101.000" x2="148.000" y2="101.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 148.000 101.000 A 5.000 5.000 0 0 0 143.000 106.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="143.000" y1="106.000" x2="143.000" y2="134.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 143.000 134.000 A 5.000 5.000 0 0 0 148.000 139.000" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="184.000" y1="160.007" x2="194.000" y2="160.007" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 194.000 160.007 A 5.000 5.000 0 0 0 199.000 155.007" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="199.000" y1="155.007" x2="199.000" y2="134.993" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 199.000 134.993 A 5.000 5.000 0 0 0 194.000 129.993" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="194.000" y1="129.993" x2="184.000" y2="129.993" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 184.000 129.993 A 5.000 5.000 0 0 0 179.000 134.993" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="179.000" y1="134.993" x2="179.000" y2="155.007" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<path d="M 179.000 155.007 A 5.000 5.000 0 0 0 184.000 160.007" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="65.000" y1="210.000" x2="65.000" y2="80.000" stroke="#0b7a4b" stroke-width="0.35" stroke-dasharray="3,1.5" fill="none" />
+<line x1="69.000" y1="215.000" x2="191.000" y2="215.000" stroke="#0b7a4b" stroke-width="0.35" stroke-dasharray="3,1.5" fill="none" />
+<line x1="69.000" y1="75.000" x2="191.000" y2="75.000" stroke="#0b7a4b" stroke-width="0.35" stroke-dasharray="3,1.5" fill="none" />
+<line x1="215.000" y1="211.000" x2="215.000" y2="79.000" stroke="#0b7a4b" stroke-width="0.35" stroke-dasharray="3,1.5" fill="none" />
+<line x1="45.000" y1="145.000" x2="235.000" y2="145.000" stroke="#2563eb" stroke-width="0.2" stroke-dasharray="4,1.5,0.8,1.5" fill="none" />
+<line x1="115.000" y1="235.000" x2="115.000" y2="55.000" stroke="#2563eb" stroke-width="0.2" stroke-dasharray="4,1.5,0.8,1.5" fill="none" />
+<text x="50.000" y="25.000" font-family="Arial, sans-serif" font-size="4.50" fill="#1f2937">T-BASEPLATE 0.70mm GI | NET 260.8 cm2 | 143.3 g</text>
+<text x="73.000" y="224.000" font-family="Arial, sans-serif" font-size="3.00" fill="#1f2937">BEND UP 90</text>
+<text x="73.000" y="69.000" font-family="Arial, sans-serif" font-size="3.00" fill="#1f2937">BEND UP 90</text>
+<text x="53.000" y="175.000" font-family="Arial, sans-serif" font-size="3.00" fill="#1f2937">REAR</text>
+<text x="217.000" y="143.000" font-family="Arial, sans-serif" font-size="2.80" fill="#1f2937">FRONT LIP</text>
+<text x="199.000" y="255.000" font-family="Arial, sans-serif" font-size="2.80" fill="#1f2937">SKID/FR</text>
+<text x="199.000" y="38.000" font-family="Arial, sans-serif" font-size="2.80" fill="#1f2937">SKID/FL</text>
+<line x1="40.500" y1="365.000" x2="256.500" y2="365.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<path d="M 256.500 365.000 A 6.000 6.000 0 0 0 262.500 359.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="262.500" y1="359.000" x2="262.500" y2="307.149" stroke="#111111" stroke-width="0.45" fill="none" />
+<path d="M 262.500 307.149 A 6.000 6.000 0 0 0 256.500 301.149" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="256.500" y1="301.149" x2="40.500" y2="301.149" stroke="#111111" stroke-width="0.45" fill="none" />
+<path d="M 40.500 301.149 A 6.000 6.000 0 0 0 34.500 307.149" stroke="#111111" stroke-width="0.45" fill="none" />
+<line x1="34.500" y1="307.149" x2="34.500" y2="359.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<path d="M 34.500 359.000 A 6.000 6.000 0 0 0 40.500 365.000" stroke="#111111" stroke-width="0.45" fill="none" />
+<circle cx="44.500" cy="309.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="86.500" cy="309.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="128.500" cy="309.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="168.500" cy="309.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="210.500" cy="309.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<circle cx="252.500" cy="309.000" r="2.200" stroke="#c0392b" stroke-width="0.35" fill="none" />
+<line x1="148.500" y1="369.000" x2="148.500" y2="297.149" stroke="#2563eb" stroke-width="0.2" stroke-dasharray="4,1.5,0.8,1.5" fill="none" />
+<text x="34.500" y="296.149" font-family="Arial, sans-serif" font-size="4.50" fill="#1f2937">FRONT PLOW 1.00mm GI (20 deg) | 228 x 63.85mm | 113.3 g</text>
+<text x="106.500" y="359.000" font-family="Arial, sans-serif" font-size="3.00" fill="#1f2937">BLUNTED LEADING LIP (R1.0 / 2.0mm FLAT)</text>
+<text x="118.500" y="316.000" font-family="Arial, sans-serif" font-size="3.00" fill="#1f2937">6x M4 CSK (d=4.4mm)</text>
+<rect x="15" y="382" width="267" height="24" fill="#f9fafb" stroke="#d1d5db" stroke-width="0.3"/>
+<text x="20" y="389" font-family="Arial, sans-serif" font-size="3.8" font-weight="bold" fill="#111827">MASS CHECK (rho = 7.85 g/cm3) &amp; HOLE LEGEND</text>
+<text x="20" y="395" font-family="Arial, sans-serif" font-size="3.4" fill="#1f2937">T-Baseplate: 260.80 cm2 net | 24G (0.70 mm) = 143.3 g | 22G (0.80 mm) = 163.8 g | Active = 143.3 g</text>
+<text x="20" y="400.5" font-family="Arial, sans-serif" font-size="3.4" fill="#1f2937">Front Plow:  144.36 cm2 net | 20G (1.00 mm) = 113.3 g | Folded envelope: 220 x 230 x 84 mm (&lt;= 250 mm box)</text>
+<text x="20" y="404.5" font-family="Arial, sans-serif" font-size="2.9" fill="#4b5563">Holes: M3 = 3.4 mm (8x motor, 6x standoff) | M4 = 4.4 mm (2x skid, 8x base plow, 6x plow CSK) | Deburr all edges smooth before fitting.</text>
+</svg>
