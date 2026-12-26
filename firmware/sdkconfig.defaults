@@ -1,0 +1,8 @@
+# Yantra X — Autonomous Akhada (Sec 5.3.4 Zero-Wireless Compliance)
+# Strip Bluetooth/BLE and network stacks completely at compile time.
+CONFIG_BT_ENABLED=n
+CONFIG_ESP_HTTP_CLIENT_ENABLE=n
+CONFIG_LWIP_ENABLE=n
+
+# Note: Do NOT include WiFi.h, esp_wifi.h, esp_now.h, or BLEDevice.h anywhere,
+# and do NOT call esp_wifi_stop() (calling it links the Wi-Fi driver blob).
