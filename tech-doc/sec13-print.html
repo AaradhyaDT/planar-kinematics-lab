@@ -28,7 +28,7 @@
 
     @page {
       size: A4;
-      margin: 14mm;
+      margin: 10.5mm 11mm;
     }
 
     * {
@@ -41,8 +41,8 @@
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 9pt;
-      line-height: 1.36;
+      font-size: 8.3pt;
+      line-height: 1.32;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -312,15 +312,15 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 8.2pt;
-      margin: 4px 0 6px;
+      font-size: 7.7pt;
+      margin: 3px 0 5px;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     th, td {
       border: 1px solid var(--border);
-      padding: 3.5px 5.5px;
+      padding: 2.8px 4.8px;
       text-align: left;
       vertical-align: top;
     }
@@ -329,7 +329,7 @@
       background: var(--surface-alt);
       color: var(--ink);
       font-weight: 700;
-      font-size: 7.8pt;
+      font-size: 7.3pt;
     }
 
     tbody tr:nth-child(even) {
@@ -504,7 +504,7 @@
         <h1 class="doc-title">[ROBOT NAME] — 1.5 kg Autonomous 2WD Sumo Platform</h1>
         <p class="doc-subtitle">Theme: <em>Sumo Resilience: Clear the Debris</em> · Kantipur Engineering College (KEC), Dhapakhel, Lalitpur — EPC × RBTC</p>
         <div class="meta-strip">
-          <span class="meta-pill"><strong>BOX:</strong> 220×230×84 mm (&le;250 mm)</span>
+          <span class="meta-pill"><strong>BOX:</strong> 211×228×84 mm (&le;250 mm)</span>
           <span class="meta-pill"><strong>MASS:</strong> 1,383.8 g nom (&le;1,500 g)</span>
           <span class="meta-pill"><strong>POWER:</strong> 3S 11.1–12.6 V DC (&le;24 V)</span>
           <span class="meta-pill"><strong>CONTROL:</strong> 100% Autonomous (Zero RF)</span>
@@ -558,8 +558,8 @@
       <div class="grid-4">
         <div class="kpi-card">
           <div class="kpi-label">Outer Envelope</div>
-          <div class="kpi-val">220×230×84 mm</div>
-          <div class="kpi-note">Worst-case 224×236×88 mm (26 / 14 / 162 mm box margin)</div>
+          <div class="kpi-val">211×228×84 mm</div>
+          <div class="kpi-note">CAD folded (+39 / +22 / +166 mm box margin)</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Assembled Mass</div>
@@ -601,8 +601,8 @@
           <tbody>
             <tr>
               <td>Length × Width × Height</td>
-              <td class="num">220 × 230 × 84 mm</td>
-              <td>&le; 250 mm cube</td>
+              <td class="num">211.0 × 228.0 × 84.0 mm</td>
+              <td>&le; 250 mm cube (+39/+22/+166)</td>
             </tr>
             <tr>
               <td>Track / Wheelbase</td>
@@ -620,9 +620,9 @@
               <td>71.9% rear static</td>
             </tr>
             <tr>
-              <td>3D CAD AABB Clearances</td>
-              <td class="num">0 collisions (23 parts)</td>
-              <td>2 mm thermal gap</td>
+              <td>11-Part CAD Assembly</td>
+              <td class="num">22/22 coax (0.0000 mm)</td>
+              <td>0 / 389 AABB collisions</td>
             </tr>
           </tbody>
         </table>
@@ -645,49 +645,99 @@
 
     <!-- SECTION 4 -->
     <section id="sec-4" style="break-inside: avoid; page-break-inside: avoid;">
-      <h2><span class="sec-num">04</span> Fabrication Process &amp; Materials Used</h2>
-      <p>A full 24G galvanized-iron (GI) enclosure weighs <code>866.8 g</code> before motors or battery, making the <code>1.5 kg</code> ceiling unbuildable. We adopt a <strong>hybrid steel-plus-PETG construction</strong> that concentrates sheet-metal stiffness in the lower load path and plow while keeping upper mounts light and rapidly iterable at the KEC Makerspace.</p>
+      <h2><span class="sec-num">04</span> Fabrication Process, Materials &amp; 9-Part PETG Print Set</h2>
+      <p>A full 24G galvanized-iron (GI) box weighs <code>866.8 g</code> before motors or battery, making <code>1.5 kg</code> unbuildable. Our <strong>hybrid steel-plus-PETG chassis</strong> concentrates sheet-metal stiffness in the lower load path and plow while keeping upper mounts light and iterable at KEC Makerspace. Verified CAD chassis total (excl. motors, wheels, LiPo, electronics, fasteners): <strong><code>256.6 g</code> GI + <code>149.7 g</code> est. PETG (<code>202.0 g</code> solid) = <code>406.3 g</code> est.</strong> (<code>22/22</code> DXF&harr;STL coaxiality <code>0.0000 mm</code>; <code>0/389</code> AABB collisions; <code>0</code> sloped-plow penetrations).</p>
       <table>
         <thead>
           <tr>
-            <th>Structural Element</th>
-            <th>Material &amp; Gauge</th>
-            <th>Area / Geometry</th>
-            <th>Nom. Mass</th>
-            <th>Fabrication Process &amp; Finish</th>
+            <th>Part File (<code>cad/</code>)</th>
+            <th>Mat. / Qty</th>
+            <th>Dimensions (mm)</th>
+            <th>Solid / Est. Mass</th>
+            <th>Key DFM &amp; Fabrication Features</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Chassis T-Baseplate</td>
-            <td>24G (0.7 mm) GI Sheet</td>
-            <td class="num">260.8 cm&sup2; · 15 mm flanges</td>
+            <td><code>gi_baseplate_24g_flat.dxf</code></td>
+            <td class="num">24G GI · 1</td>
+            <td class="num">183.0×228.0 (0.70 t)</td>
             <td class="num">143.3 g</td>
-            <td>1:1 DXF transfer, tin-snip/shear cut, 90&deg; brake bends, deburred <code>R6 mm</code> corners</td>
+            <td><code>260.80 cm&sup2;</code>, 15 mm upward flanges, R5 lightening pockets, R6 corners</td>
           </tr>
           <tr>
-            <td>Passive Front Plow</td>
-            <td>20G (1.0 mm) GI Sheet</td>
-            <td class="num">145.9 cm&sup2; · 20&deg; slope</td>
-            <td class="num">114.5 g</td>
-            <td>Shear cut, 20&deg; bend, blunted <code>R1.0/2.0 mm</code> lip, matte-black coat to kill stray IR</td>
+            <td><code>gi_plow_20g_flat.dxf</code></td>
+            <td class="num">20G GI · 1</td>
+            <td class="num">228.0×63.9 (1.00 t)</td>
+            <td class="num">113.3 g</td>
+            <td><code>144.36 cm&sup2;</code>, 20&deg; passive bend, blunted <code>R1.0/2.0 mm</code> lip, matte-black coat</td>
           </tr>
           <tr>
-            <td>Mounts, Shelf &amp; Baffles</td>
-            <td>3D-Printed Black PETG</td>
-            <td class="num">2 mm vented shelf, 4 walls</td>
-            <td class="num">~145 g</td>
-            <td>FDM 0.2 mm layer, 30–40% gyroid infill; separates BTS7960 fins from 3S LiPo</td>
+            <td><code>petg_wheel_hub_6mm.stl</code></td>
+            <td class="num">PETG · 2</td>
+            <td class="num">32.0×32.0×20.0</td>
+            <td class="num">17.2 g / <strong>17.2 g</strong></td>
+            <td>100% infill · &Oslash;6.3 mm D-bore, captive M3 hex-nut pocket, &Oslash;2.2 mm cross-pin</td>
           </tr>
           <tr>
-            <td>Wheel Hubs &amp; Fasteners</td>
-            <td>Metal 6 mm Hub / M3–M4 Steel</td>
-            <td class="num">Captive M3 + Ø2 mm pin</td>
-            <td class="num">~68 g</td>
-            <td>Countersunk flush M4 base bolts; cross-pinned or metal hubs resist 3.14 N&middot;m stall</td>
+            <td><code>petg_tof_bezel_5x.stl</code></td>
+            <td class="num">PETG · 1</td>
+            <td class="num">25.0×172.0×12.0</td>
+            <td class="num">54.7 g / <strong>30.1 g</strong></td>
+            <td>25% gyroid · 5× VL53L0X baffles <code>[-65,-26,0,+26,+65]&deg;</code>, 22 mm recess</td>
+          </tr>
+          <tr>
+            <td><code>petg_tcrt_skirt.stl</code></td>
+            <td class="num">PETG · 6</td>
+            <td class="num">14.0×16.0×13.0</td>
+            <td class="num">9.4 g / <strong>9.4 g</strong></td>
+            <td>100% infill · matte-black shroud, 3.2 mm floor gap, 6.0 mm lens ledge</td>
+          </tr>
+          <tr>
+            <td><code>petg_thermal_shelf.stl</code></td>
+            <td class="num">PETG · 1</td>
+            <td class="num">50.0×124.0×2.0</td>
+            <td class="num">13.0 g / <strong>13.0 g</strong></td>
+            <td>Solid 2 mm · isolates BTS7960 fins from 3S LiPo, 8× convection vent slots</td>
+          </tr>
+          <tr>
+            <td><code>petg_motor_clamp_37mm.stl</code></td>
+            <td class="num">PETG · 2</td>
+            <td class="num">41.3×42.0×28.8</td>
+            <td class="num">34.6 g / <strong>34.6 g</strong></td>
+            <td>100% infill · &Oslash;37.3 mm saddle bore, z=35.0 mm axle, 4× M3 ears</td>
+          </tr>
+          <tr>
+            <td><code>petg_lipo_cradle.stl</code></td>
+            <td class="num">PETG · 1</td>
+            <td class="num">41.1×120.0×16.0</td>
+            <td class="num">22.5 g / <strong>12.4 g</strong></td>
+            <td>25% gyroid · 105.6×34.6 mm 3S pocket, Velcro slots, 4.5 mm firewall rib</td>
+          </tr>
+          <tr>
+            <td><code>petg_rear_panel_kcd4.stl</code></td>
+            <td class="num">PETG · 1</td>
+            <td class="num">30.0×132.0×34.0</td>
+            <td class="num">33.1 g / <strong>18.2 g</strong></td>
+            <td>25% gyroid · 22×30 mm KCD4 guard, DIP slot, TSOP38238 &amp; piezo ports</td>
+          </tr>
+          <tr>
+            <td><code>petg_plow_gusset.stl</code></td>
+            <td class="num">PETG · 2</td>
+            <td class="num">26.5×34.0×16.1</td>
+            <td class="num">17.5 g / <strong>14.9 g</strong></td>
+            <td>35–40% · 20.0&deg; wing&harr;plow M4 corner brace w/ open wrench gap</td>
+          </tr>
+          <tr>
+            <td><code>petg_fit_coupon.stl</code></td>
+            <td class="num">PETG · 1*</td>
+            <td class="num">35.0×20.0×8.0</td>
+            <td class="num">5.3 g / <strong>5.3 g</strong></td>
+            <td>*Standalone test gauge: &Oslash;6.2–6.4 mm D-bores, 5.6–5.8 mm M3 hex traps</td>
           </tr>
         </tbody>
       </table>
+      <p style="font-size: 7.4pt; color: var(--ink-muted); margin: 0;">All 9 binary STLs pass strict 2-manifold checks (<code>0</code> boundary edges, <code>0</code> non-manifold edges, <code>1</code> connected shell). FDM profile: matte-black PETG (<code>1.27 g/cm&sup3;</code>), <code>0.4 mm</code> nozzle, <code>0.20 mm</code> layers, <code>4</code> walls. *Fit coupon excluded from mounted robot envelope and <code>406.3 g</code> chassis subtotal.</p>
     </section>
 
     <!-- SECTION 5 -->
@@ -770,7 +820,7 @@
           <!-- 74HCT244 Buffer up to BTS7960 -->
           <line x1="336" y1="154" x2="452" y2="154" stroke="#0369a1" stroke-width="1.5" marker-end="url(#arr-sig)"/>
           <rect x="454" y="130" width="132" height="42" rx="3" fill="#ffffff" stroke="#0369a1" stroke-width="1.3"/>
-          <text x="520" y="147" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0f1216">74HCT244 Level Buffer</text>
+          <text x="520" y="147" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0f1216">2× 74HCT244 Buffers</text>
           <text x="520" y="160" text-anchor="middle" font-size="7.8" fill="#334155">3.3 V &rarr; 5 V PWM / EN</text>
           <line x1="520" y1="130" x2="520" y2="88" stroke="#0369a1" stroke-width="1.5" marker-end="url(#arr-sig)"/>
 
@@ -795,6 +845,16 @@
           <line x1="588" y1="194" x2="338" y2="194" stroke="#0369a1" stroke-width="1.4" marker-end="url(#arr-sig)"/>
         </svg>
         <div class="diagram-caption">Figure 1 — Star-routed 3S power bus with inline fuse, top-rear KCD4 E-stop, Schottky-isolated 5 V logic rail, 74HCT244 motor-logic buffering, and ESP32-S3 sensor bus.</div>
+      </div>
+
+      <div class="card" style="margin: 3px 0 5px; background: var(--surface);">
+        <h3 style="margin: 0 0 2px; font-size: 8.2pt;">70×90 mm Double-Sided FR-4 Carrier Perfboard (<code>elec/carrier_perfboard_70x90.py</code> · <code>27×35</code> holes @ <code>2.54 mm</code>)</h3>
+        <div class="grid-4" style="gap: 4px; font-size: 7.4pt; margin-top: 2px;">
+          <div><strong>MCU Pin Audit:</strong> <code>23</code> unique GPIOs synced from <code>pins.h</code>; <strong><code>0</code> forbidden</strong> (<code>GPIO 33–37</code> PSRAM DNC).</div>
+          <div><strong>Logic Buffers:</strong> <code>2× 74HCT244</code> DIP-20 (<code>3.3&rarr;5 V</code> PWM/EN; unused tied GND) + <code>10 k&Omega;</code> <code>MOT_EN</code> pull-down.</div>
+          <div><strong>I2C &amp; Divider:</strong> <code>PCF8574</code> (<code>0x20</code>, <code>3.3 V</code>, <code>100 kHz</code>) + <code>100k/22k</code> <code>VBAT_SENSE</code> (<code>12.6&rarr;2.27 V</code>).</div>
+          <div><strong>Netlist Check:</strong> <code>31</code> parts · <code>40</code> active nets · <code>0</code> overlaps · <code>0</code> dangling · <code>BUS_SG</code> star-GND bar.</div>
+        </div>
       </div>
 
       <div class="grid-2">
@@ -866,7 +926,7 @@
 
           <rect x="478" y="22" width="142" height="38" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.4"/>
           <text x="549" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P3 STALL_BREAK</text>
-          <text x="549" y="50" text-anchor="middle" font-size="7.3" fill="#075985">1.8 s deadlock pivot</text>
+          <text x="549" y="50" text-anchor="middle" font-size="7.3" fill="#075985">1.4 s deadlock pivot</text>
 
           <line x1="620" y1="41" x2="634" y2="41" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
 
@@ -928,23 +988,23 @@
       <div class="grid-2">
         <div class="card">
           <h3>3-Bit DIP Opening Gambit Playbook</h3>
-          <p>Hardware DIP bits <code>SW2..SW0</code> select 8 pre-match openings without reflashing, covering both Rulebook Sec 7.2 adjacent-90&deg; starts and center-square starts:</p>
+          <p>Hardware DIP bits <code>SW2..SW0</code> (via <code>PCF8574 0x20</code>) select 8 pre-match openings without reflashing, covering Sec 7.2 adjacent-90&deg; and center starts:</p>
           <ul>
-            <li><code>000 AUTO_SCAN</code> (default): Rapid sweep + immediate lock.</li>
-            <li><code>001 ADJ_LEFT_90</code> / <code>010 ADJ_RIGHT_90</code>: Fast 90&deg; snap-turn toward adjacent opponent.</li>
-            <li><code>011 CENTER_PROBE</code>: Controlled advance to claim Dohyo center.</li>
-            <li><code>100 ARC_FLANK_L</code> / <code>101 ARC_FLANK_R</code>: Curved flank to avoid razor-low head-on wedges.</li>
-            <li><code>110 MATADOR_COUNTER</code>: Sidestep bait + flank counter-ram.</li>
-            <li><code>111 BENCH_DIAG</code>: Motors locked; live sensor/LED bench check.</li>
+            <li><code>000 ADJ_LEFT_90</code> / <code>001 ADJ_RIGHT_90</code>: Fast 90&deg; snap-turn toward adjacent opponent.</li>
+            <li><code>010 CENTER_PROBE</code>: Guarded straight advance to claim Dohyo center.</li>
+            <li><code>011 ARC_FLANK_L</code> / <code>100 ARC_FLANK_R</code>: <code>140 ms</code> cut + <code>280 ms</code> flank arc (no front early-exit).</li>
+            <li><code>101 MATADOR_COUNTER</code>: Curved sidestep bait + flank counter-ram.</li>
+            <li><code>110 AUTO_SCAN</code> (default): Immediate 5-ToF scan + lock (&le;110 cm).</li>
+            <li><code>111 BENCH_DIAG</code>: Motors locked; live telemetry &amp; fault LED check.</li>
           </ul>
         </div>
         <div class="card">
-          <h3>Defensive &amp; Rule-Edge Survival Logic</h3>
+          <h3>Defensive &amp; Rule-Edge Survival Logic (Wave-3 Tuned)</h3>
           <ul>
-            <li><strong>Under-Push Escape (<code>P2</code>):</strong> If rear IR triggers while a frontal ToF target is close, the robot pivots and drives forward-diagonally instead of reversing off the cliff.</li>
-            <li><strong>Stall Deadlock Break (<code>P3</code>):</strong> Triggers after <code>1.8 s</code> of zero range change under full push—executes a sharp disengage-and-reangle maneuver well before the <code>20 s</code> immobilization fault.</li>
-            <li><strong>Tie-Breaker Center Bias:</strong> After <code>t = 90 s</code>, <code>P8 SEARCH</code> tightens its patrol radius toward the Dohyo center to win the <code>2:00</code> proximity decision.</li>
-            <li><strong>Anti-Spectator Gate:</strong> Dynamic ToF cap (<code>120 cm</code> normal, <code>85 cm</code> for <code>600 ms</code> post-edge) rejects spectators outside the <code>152.4 cm</code> ring.</li>
+            <li><strong>Under-Push Escape (<code>P2</code>):</strong> <code>130 ms</code> pivot-juke (<code>+100/-15%</code>, <code>ML/MR</code> blocked mid-peel) + <code>270 ms</code> arc-break forward prevents reversing off the cliff.</li>
+            <li><strong>Stall Deadlock Break (<code>P3</code>):</strong> Triggers at <strong><code>1,400 ms</code></strong> (<code>140 ms</code> curved snap-back + <code>160 ms</code> cut + <code>220 ms</code> surge) before the <code>20 s</code> fault.</li>
+            <li><strong>Anti-Orbit Steering (<code>P7</code>):</strong> <code>KP_STEER_RAD = 0.617</code> rad<sup>-1</sup> with <code>12%</code> base throttle when <code>|bearing| &gt; 32&deg;</code> snaps <code>FC</code> onto close targets.</li>
+            <li><strong>Anti-Spectator &amp; Tie-Break:</strong> Valid-only Median-of-3, ToF cap <code>120 cm</code> (<code>85 cm</code> post-edge <code>600 ms</code>), center bias after <code>t = 90 s</code>.</li>
           </ul>
         </div>
       </div>
@@ -954,8 +1014,58 @@
     <section id="sec-9" style="break-inside: avoid; page-break-inside: avoid;">
       <h2><span class="sec-num">09</span> Testing, Troubleshooting &amp; Performance Results</h2>
       <div class="callout-measure">
-        <strong>Pre-Submission Bench Gate:</strong> Replace every <code>[TO MEASURE]</code> entry below with actual calibrated readings from the final inspection-state robot prior to PDF export.
+        <strong>Pre-Submission Bench Gate:</strong> Digital verification (Python MC, compiled C++ HIL, 11-part CAD assembly, <code>70×90 mm</code> carrier netlist) is complete. Replace every <code>[TO MEASURE]</code> box below with physical bench readings from the final inspection-state robot prior to PDF export.
       </div>
+      <h3>Wave-3 Simulation &amp; Compiled C++ HIL Acceptance Gates (<code>--trials 100 --seed 42</code>)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Gate</th>
+            <th>Criterion</th>
+            <th>Python MC (<code>39.3 s</code>)</th>
+            <th>Compiled C++ HIL (<code>103.2 s</code>)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>(a) Self-Ring-Out</strong></td>
+            <td><code>0/100</code> across &mu;&isin;{0.6, 0.8, 1.0, 1.2} @ 12.6 V</td>
+            <td class="num">0/100 ea (min +8.87 cm)</td>
+            <td class="num">0/100 each</td>
+            <td><span class="tag-ok">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>(b) Anti-Spectator</strong></td>
+            <td><code>0/100</code> false charges (static 130–180 cm)</td>
+            <td class="num">0/100 (0 events)</td>
+            <td class="num">0/100 (0 events)</td>
+            <td><span class="tag-ok">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>(c) Matchability</strong></td>
+            <td>&ge;70.0% win vs 5 archetypes (center &amp; adj90)</td>
+            <td class="num">min 71.0% / mean 91.2%</td>
+            <td class="num">min 71.0% / mean 90.0%</td>
+            <td><span class="tag-ok">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>(d) Rear-Cliff Peel</strong></td>
+            <td>&ge;40.0% survival (<code>UNDER_PUSH_ESCAPE</code>)</td>
+            <td class="num">74.0% (vs 0.0% base)</td>
+            <td class="num">63.0% (vs 0.0% base)</td>
+            <td><span class="tag-ok">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>(e) Stall Safety</strong></td>
+            <td><code>0</code> rounds locked &gt; 3.0 s</td>
+            <td class="num">0 (max 1,400 ms)</td>
+            <td class="num">0 violations</td>
+            <td><span class="tag-ok">PASS</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Physical Bench &amp; Compliance Checks</h3>
       <table>
         <thead>
           <tr>
@@ -967,10 +1077,10 @@
         </thead>
         <tbody>
           <tr>
-            <td><strong>2D Dohyo Simulation</strong> (<code>sim/</code>)</td>
-            <td>High win rate vs 5 archetypes; <strong>0% self-ring-out</strong></td>
-            <td><span class="tag-measure">[TO MEASURE: win % &amp; self-out %]</span></td>
-            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+            <td><strong>Host C++17 &amp; HAL Profiles</strong></td>
+            <td><code>test_fsm.cpp</code> + <code>EVENT_PROFILE=1,2,3</code> + 0 RF</td>
+            <td class="num">17/17 pass · 3/3 compile · 0 RF hdrs</td>
+            <td><span class="tag-ok">PASS</span></td>
           </tr>
           <tr>
             <td><strong>Assembled Scale Mass</strong></td>
@@ -986,25 +1096,31 @@
           </tr>
           <tr>
             <td><strong>TCRT5000 Contrast (3.3 V)</strong></td>
-            <td>Clean black vs white ADC1 margin; 10/10 edge stops</td>
-            <td>Black <span class="tag-measure">[TO MEASURE]</span> · White <span class="tag-measure">[TO MEASURE]</span></td>
+            <td>&ge;800-count ADC1 delta; 10/10 edge stops</td>
+            <td>Blk <span class="tag-measure">[TO MEASURE]</span> · Wht <span class="tag-measure">[TO MEASURE]</span></td>
             <td><span class="tag-measure">[PASS/FAIL]</span></td>
           </tr>
           <tr>
-            <td><strong>25×25×25 cm Box &amp; Kill Switch</strong></td>
-            <td>Fits freely in box; instant full cut under load</td>
+            <td><strong>Carrier Rails &amp; I2C Bus</strong></td>
+            <td><code>5.00&plusmn;0.05 V</code>, <code>3.30&plusmn;0.05 V</code>, <code>I2C_REC=0</code></td>
+            <td>5V <span class="tag-measure">[TO MEASURE]</span> · I2C <span class="tag-measure">[TO MEASURE]</span></td>
+            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+          </tr>
+          <tr>
+            <td><strong>25 cm Box &amp; E-Stop Cut</strong></td>
+            <td>CAD <code>211×228×84 mm</code>; instant cut under load</td>
             <td><span class="tag-measure">[TO MEASURE: clearance &amp; load cut]</span></td>
             <td><span class="tag-measure">[PASS/FAIL]</span></td>
           </tr>
           <tr>
-            <td><strong>RF-Free Firmware Audit</strong></td>
+            <td><strong>RF-Free ELF Symbol Audit</strong></td>
             <td><code>nm firmware.elf</code> returns 0 Wi-Fi/BLE symbols</td>
             <td><span class="tag-ok">0 SYMBOLS (COMPILE-STRIPPED)</span></td>
             <td><span class="tag-measure">[VERIFY]</span></td>
           </tr>
         </tbody>
       </table>
-      <p><strong>Key Engineering Mitigations Applied During Pre-Build Audit:</strong> (1) Resolved 8 CAD bounding-box overlaps by adding a <code>2 mm</code> vented PETG thermal shelf separating BTS7960 heatsinks from the 3S LiPo; (2) Added a <code>74HCT244</code> level shifter to fix 3.3 V ESP32-S3 logic-high incompatibility with BTS7960 <code>74HC244</code> inputs; (3) Replaced undersized toggle switches with a <code>20–30 A</code> DC KCD4 rocker kill switch and inline <code>20 A / 25 A</code> blade fuse; (4) Added I2C 100 kHz compatibility check for the <code>PCF8574</code> DIP expander.</p>
+      <p style="font-size: 7.5pt; margin: 0;"><strong>Pre-Build Mitigations Resolved:</strong> (1) Added <code>2 mm</code> vented PETG thermal shelf (eliminating 8 CAD overlaps between BTS7960 fins and 3S LiPo); (2) Added <code>2× 74HCT244</code> buffers fixing 3.3 V&rarr;5 V BTS7960 logic-high compliance; (3) Upgraded to <code>20–30 A</code> DC KCD4 E-stop + inline <code>20 A / 25 A</code> blade fuse; (4) Set shared I2C strictly to <code>100 kHz</code> for <code>PCF8574</code> safety; (5) Valid-only Median-of-3 removed <code>60 ms</code> spin-acquisition blind lag.</p>
     </section>
 
     <!-- SECTION 10 -->
@@ -1051,7 +1167,7 @@
         </div>
         <div class="card">
           <h3>Modular Multi-Event Platform (<em>Drishti</em>)</h3>
-          <p>By isolating hardware drivers behind a thin board-support layer (<code>bsp_motor</code>, <code>bsp_tcrt</code>, <code>bsp_tof</code>) and standardizing on keyed JST sensor harnesses, <strong>&gt;85% of the chassis, power stage, and sensor array</strong> transfers directly to KEC's <strong>Drishti</strong> line-follower, maze-solver, and autonomous obstacle-race events with minimal rework.</p>
+          <p>Pure C++17 <code>firmware/include/bsp_hal.h</code> exposes compile-time <code>EVENT_PROFILE</code> switching (<code>PROFILE_YANTRA_SUMO</code>, <code>PROFILE_DRISHTI_LFR</code>, <code>PROFILE_DRISHTI_MAZE</code>) plus non-blocking <code>BENCH_DIAG</code> blink/beep fault codes. With keyed JST harnesses, <strong>&gt;85% of the hardware</strong> transfers directly to <strong>Drishti</strong> LFR, maze-solver, and obstacle-race events.</p>
         </div>
       </div>
     </section>
