@@ -1,0 +1,71 @@
+name: CI Verification Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.repository == 'AaradhyaDT/planar-kinematics-lab'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && python -m pip install numpy pillow
+
+      - name: Firmware host unit tests
+        run: |
+          if ! command -v g++ >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y g++
+          fi
+          g++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_fsm.cpp -o /tmp/test_fsm && /tmp/test_fsm
+
+      - name: Zero-wireless compliance gate
+        run: |
+          set +e
+          matches="$(grep -rnE '#\s*include\s*[<"](WiFi|esp_wifi|esp_now|BLE|BluetoothSerial|esp_bt)' firmware/)"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "ERROR: Forbidden wireless header include found in firmware/:" >&2
+            echo "$matches" >&2
+            exit 1
+          elif [ "$rc" -ne 1 ]; then
+            echo "ERROR: grep failed with exit code $rc" >&2
+            exit "$rc"
+          fi
+          echo "Zero-wireless check passed."
+
+      - name: CAD and electrical integrity
+        run: |
+          python cad/gi_sheet_patterns.py --out-dir /tmp/gi_ci
+          python cad/petg_parts_stl.py --verify-only
+          if [ -f cad/verify_assembly.py ]; then
+            python cad/verify_assembly.py
+          fi
+          if [ -f elec/carrier_perfboard_70x90.py ]; then
+            python elec/carrier_perfboard_70x90.py --verify
+          fi
+
+      - name: Simulator and Pages bundle smoke test
+        run: |
+          python sim/sim_akhada.py --trials 100 --seed 42 --report /tmp/mc_report_ci.md
+          if [ -f firmware/test/hil_cli.cpp ]; then
+            python sim/sim_akhada.py --cpp-hil --trials 100 --seed 42 --report /tmp/mc_report_hil_ci.md
+          fi
+          python scripts/build_site.py --output /tmp/dist_ci
