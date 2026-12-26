@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yantra X — Autonomous Akhada | Section 13 Technical Documentation</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f8fa;
+      --surface-alt: #f0f4f8;
+      --ink: #0f1216;
+      --ink-muted: #334155;
+      --accent: #0369a1;
+      --accent-dark: #075985;
+      --accent-tint: #e0f2fe;
+      --border: #cbd5e1;
+      --border-strong: #64748b;
+      --warn-bg: #fefce8;
+      --warn-border: #a16207;
+      --warn-ink: #713f12;
+      --ok-bg: #f0fdf4;
+      --ok-border: #15803d;
+      --ok-ink: #14532d;
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    @page {
+      size: A4;
+      margin: 14mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 9pt;
+      line-height: 1.36;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Screen preview wrapper */
+    @media screen {
+      body {
+        background: #e2e8f0;
+        padding: 18px 12px 32px;
+      }
+      .doc-shell {
+        max-width: 210mm;
+        margin: 0 auto;
+        background: var(--bg);
+        padding: 14mm;
+        border: 1px solid var(--border-strong);
+      }
+    }
+
+    @media print {
+      body {
+        background: var(--bg);
+        padding: 0;
+      }
+      .doc-shell {
+        max-width: none;
+        padding: 0;
+        border: none;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Screen-only helper bar */
+    .print-bar {
+      max-width: 210mm;
+      margin: 0 auto 12px;
+      padding: 10px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 8.8pt;
+      color: var(--ink);
+    }
+
+    .print-bar p {
+      margin: 0;
+    }
+
+    .print-btn {
+      appearance: none;
+      background: var(--accent);
+      color: var(--bg);
+      border: 1px solid var(--accent-dark);
+      padding: 7px 14px;
+      font-family: var(--font-sans);
+      font-size: 8.8pt;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    .print-btn:hover,
+    .print-btn:focus-visible {
+      background: var(--accent-dark);
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* Document Header */
+    .doc-header {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .emblem-box {
+      width: 58px;
+      height: 58px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem-box svg {
+      width: 56px;
+      height: 56px;
+      display: block;
+    }
+
+    .doc-kicker {
+      font-family: var(--font-mono);
+      font-size: 7.4pt;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+      margin: 0 0 2px;
+    }
+
+    .doc-title {
+      font-size: 15.5pt;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin: 0 0 3px;
+      color: var(--ink);
+    }
+
+    .doc-subtitle {
+      font-size: 8.6pt;
+      color: var(--ink-muted);
+      margin: 0 0 5px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 7.4pt;
+    }
+
+    .meta-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.5px 6px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .meta-pill strong {
+      color: var(--accent-dark);
+    }
+
+    /* Section headings */
+    section {
+      margin-bottom: 9px;
+    }
+
+    h2 {
+      font-size: 10.4pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 5px;
+      padding: 2px 0 2.5px;
+      border-bottom: 1.25px solid var(--accent);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--bg);
+      background: var(--accent-dark);
+      padding: 0.5px 5px;
+      letter-spacing: 0.03em;
+    }
+
+    h3 {
+      font-size: 9pt;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin: 5px 0 3px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 4.5px;
+    }
+
+    ul {
+      margin: 0 0 4.5px;
+      padding-left: 15px;
+    }
+
+    li {
+      margin-bottom: 2px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 8pt;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0 3px;
+      color: var(--ink);
+    }
+
+    /* Layout grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    /* Cards & KPI boxes */
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2.5px solid var(--accent);
+      padding: 5px 7px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 7pt;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 1px;
+    }
+
+    .kpi-val {
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .kpi-note {
+      font-size: 7.4pt;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.2pt;
+      margin: 4px 0 6px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 3.5px 5.5px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 7.8pt;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--surface);
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    /* Callouts for [TO MEASURE] and [INSERT PHOTO] */
+    .tag-measure {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 7.4pt;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
+    .tag-ok {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 7.5pt;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border: 1px solid var(--ok-border);
+      padding: 0 4px;
+    }
+
+    .callout-measure {
+      background: var(--warn-bg);
+      border: 1px dashed var(--warn-border);
+      border-left: 3.5px solid var(--warn-border);
+      padding: 5px 8px;
+      margin: 4px 0 6px;
+      color: var(--warn-ink);
+      font-size: 8.1pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .callout-measure strong {
+      color: var(--ink);
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 4px 0 5px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .photo-slot {
+      border: 1.25px dashed var(--warn-border);
+      background: var(--warn-bg);
+      padding: 8px 6px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .photo-slot-title {
+      font-family: var(--font-mono);
+      font-size: 7.4pt;
+      font-weight: 700;
+      color: var(--warn-ink);
+      margin-bottom: 2px;
+    }
+
+    .photo-slot-desc {
+      font-size: 7.4pt;
+      color: var(--ink-muted);
+    }
+
+    /* Inline SVG Diagram containers */
+    .diagram-box {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 6px 8px 4px;
+      margin: 4px 0 6px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .diagram-caption {
+      font-family: var(--font-mono);
+      font-size: 7.4pt;
+      color: var(--ink-muted);
+      margin-top: 3px;
+      border-top: 1px solid var(--border);
+      padding-top: 3px;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 8px;
+      padding-top: 5px;
+      border-top: 1px solid var(--border-strong);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 7.3pt;
+      color: var(--ink-muted);
+    }
+
+    .page-break {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar no-print" role="region" aria-label="Print instructions">
+    <p><strong>Yantra X Sec 13 Print Dossier (A4 · 3–5 Pages):</strong> Replace all <code>[TO MEASURE]</code> and <code>[INSERT PHOTO]</code> boxes with final bench data before exporting. Use Chrome/Edge <strong>Save as PDF</strong> (Paper: A4, Background graphics: ON) and save as <code>[TeamName_CompetitionName.pdf]</code>.</p>
+    <button type="button" class="print-btn" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <main class="doc-shell">
+    <!-- HEADER -->
+    <header class="doc-header">
+      <div class="emblem-box">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-labelledby="emblem-t emblem-d">
+          <title id="emblem-t">Autonomous Akhada</title>
+          <desc id="emblem-d">Monochrome emblem of a circular Dohyo ring, blunt 20-degree wedge sumo robot, and 5-beam ToF sensor fan.</desc>
+          <defs>
+            <mask id="akhada-mono-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+              <rect x="0" y="0" width="100" height="100" fill="#ffffff"/>
+              <line x1="37" y1="58" x2="63" y2="58" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="50" cy="65.5" r="2.6" fill="#000000"/>
+            </mask>
+          </defs>
+          <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="5"/>
+          <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="50" y1="53" x2="24.6" y2="41.2"/>
+            <line x1="50" y1="53" x2="36.4" y2="25.1"/>
+            <line x1="50" y1="53" x2="50" y2="21" stroke-width="3.2"/>
+            <line x1="50" y1="53" x2="63.6" y2="25.1"/>
+            <line x1="50" y1="53" x2="75.4" y2="41.2"/>
+          </g>
+          <rect x="32.5" y="61.5" width="4" height="10" rx="1.6" fill="currentColor"/>
+          <rect x="63.5" y="61.5" width="4" height="10" rx="1.6" fill="currentColor"/>
+          <path d="M39.5 53 L60.5 53 L64 58 L64 71 Q64 74 61 74 L39 74 Q36 74 36 71 L36 58 Z" fill="currentColor" mask="url(#akhada-mono-cutout)"/>
+        </svg>
+      </div>
+      <div>
+        <p class="doc-kicker">Yantra X · Autonomous Akhada · Mandatory Section 13 Technical Documentation</p>
+        <h1 class="doc-title">[ROBOT NAME] — 1.5 kg Autonomous 2WD Sumo Platform</h1>
+        <p class="doc-subtitle">Theme: <em>Sumo Resilience: Clear the Debris</em> · Kantipur Engineering College (KEC), Dhapakhel, Lalitpur — EPC × RBTC</p>
+        <div class="meta-strip">
+          <span class="meta-pill"><strong>BOX:</strong> 220×230×84 mm (&le;250 mm)</span>
+          <span class="meta-pill"><strong>MASS:</strong> 1,383.8 g nom (&le;1,500 g)</span>
+          <span class="meta-pill"><strong>POWER:</strong> 3S 11.1–12.6 V DC (&le;24 V)</span>
+          <span class="meta-pill"><strong>CONTROL:</strong> 100% Autonomous (Zero RF)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1 -->
+    <section id="sec-1">
+      <h2><span class="sec-num">01</span> Team Name, Members &amp; Institution</h2>
+      <div class="grid-2">
+        <div class="card">
+          <p><strong>Team Name:</strong> <span class="tag-measure">[TEAM NAME]</span></p>
+          <p><strong>Competition:</strong> Yantra X — Autonomous Akhada (1.5 kg Class)</p>
+          <p><strong>Institution:</strong> Kantipur Engineering College (KEC), Dhapakhel, Lalitpur</p>
+          <p><strong>Affiliated Clubs:</strong> Electronics Project Club (EPC) × Robotics Club (RBTC)</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Primary Engineering Ownership</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag-measure">[Member 1]</span></td>
+              <td>Strategy, Systems Architecture &amp; Technical Docs</td>
+            </tr>
+            <tr>
+              <td><span class="tag-measure">[Member 2]</span></td>
+              <td>Mechanical Design, GI/PETG Fabrication &amp; Assembly</td>
+            </tr>
+            <tr>
+              <td><span class="tag-measure">[Member 3]</span></td>
+              <td>Electronics, Power Distribution &amp; Harnessing</td>
+            </tr>
+            <tr>
+              <td><span class="tag-measure">[Member 4]</span></td>
+              <td>ESP32-S3 Firmware, Sensor Fusion &amp; Bench Testing</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="sec-2">
+      <h2><span class="sec-num">02</span> Robot Overview &amp; Design Concept</h2>
+      <p><code>[ROBOT NAME]</code> is a compact, fully autonomous <strong>2WD rear-wheel-drive 1.5 kg Sumo robot</strong> engineered for the <code>152.4 cm</code> (5 ft) black-painted wood Dohyo with a <code>25.4 mm</code> (1 in) white perimeter line. Its architecture prioritizes <strong>low center of gravity, predictable tire traction on painted wood, deterministic edge survival, and fast multi-zone opponent acquisition</strong> over fragile active lifters or unverified high-RPM gearing.</p>
+      <div class="grid-4">
+        <div class="kpi-card">
+          <div class="kpi-label">Outer Envelope</div>
+          <div class="kpi-val">220×230×84 mm</div>
+          <div class="kpi-note">Worst-case 224×236×88 mm (26 / 14 / 162 mm box margin)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Assembled Mass</div>
+          <div class="kpi-val">1,383.8 g nom</div>
+          <div class="kpi-note">+116.2 g margin (&le;1,500 g) · Actual: <span class="tag-measure">[TO MEASURE]</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Power Architecture</div>
+          <div class="kpi-val">3S 11.1 V LiPo</div>
+          <div class="kpi-note">2200 mAh 35C+ (12.6 V max) · 20–30 A KCD4 kill switch</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Compute &amp; Sensing</div>
+          <div class="kpi-val">ESP32-S3 N16R8</div>
+          <div class="kpi-note">Radio-stripped · 5× VL53L0X ToF + 6× TCRT5000 IR</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="sec-3">
+      <h2><span class="sec-num">03</span> Mechanical Design, Structure, Drawings &amp; Photographs</h2>
+      <div class="grid-2">
+        <div>
+          <ul>
+            <li><strong>Drivetrain Geometry:</strong> 2WD rear-wheel drive (track width <code>W_t = 188 mm</code>, wheelbase <code>L_wb = 110 mm</code>) using <code>2× 70×40 mm</code> high-grip drive wheels and <code>2×</code> fixed <strong>PTFE/Delrin front button skids</strong> (<code>x = 170 mm</code>, <code>y = ±90 mm</code>). Fixed skids eliminate dust jamming and impact denting common to ball casters.</li>
+            <li><strong>Passive 20&deg; Front Plow:</strong> Rigidly bolted deflector (<code>228 mm</code> wide, <code>60 mm</code> horizontal run, <code>63.9 mm</code> slope) with a <strong>blunted <code>R1.0 mm / 2.0 mm</code> flat lip</strong> and <code>1.5–2.0 mm</code> skid-controlled floor clearance—compliant with fair-play rules (zero lifters, flippers, or sharp blades).</li>
+            <li><strong>Mass Distribution &amp; Anti-Wheelie:</strong> Nominal CG at <code>x_cg = 90.9 mm</code>, <code>z_cg = 30.3 mm</code> places <strong>71.9% static normal load</strong> (<code>9.76 N</code>) on the rear drive axle, increasing under frontal push weight transfer. Nose-lift threshold <code>F_wheelie = 23.31 N</code>.</li>
+          </ul>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Mechanical Parameter</th>
+              <th>Nominal Spec</th>
+              <th>Rule / Margin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Length × Width × Height</td>
+              <td class="num">220 × 230 × 84 mm</td>
+              <td>&le; 250 mm cube</td>
+            </tr>
+            <tr>
+              <td>Track / Wheelbase</td>
+              <td class="num">188 mm / 110 mm</td>
+              <td>90&deg; spin ~252 ms</td>
+            </tr>
+            <tr>
+              <td>Drive Wheels / Skids</td>
+              <td class="num">2× 70×40 mm / 2× PTFE</td>
+              <td>v_nom = 0.678 m/s</td>
+            </tr>
+            <tr>
+              <td>CG (x_cg, z_cg)</td>
+              <td class="num">90.9 mm, 30.3 mm</td>
+              <td>71.9% rear static</td>
+            </tr>
+            <tr>
+              <td>3D CAD AABB Clearances</td>
+              <td class="num">0 collisions (23 parts)</td>
+              <td>2 mm thermal gap</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="photo-grid">
+        <div class="photo-slot">
+          <div class="photo-slot-title">[INSERT DRAWING: CAD ORTHOGRAPHIC]</div>
+          <div class="photo-slot-desc">Top, Side &amp; Front views with mm dimensions and plow angle (from <code>cad/</code>).</div>
+        </div>
+        <div class="photo-slot">
+          <div class="photo-slot-title">[INSERT PHOTO: ASSEMBLED ROBOT]</div>
+          <div class="photo-slot-desc">Front 3/4 exterior view and top-open internal layout showing thermal shelf.</div>
+        </div>
+        <div class="photo-slot">
+          <div class="photo-slot-title">[INSERT PHOTO: BOX &amp; SCALE PROOF]</div>
+          <div class="photo-slot-desc">Robot seated freely inside 25×25×25 cm wooden box + digital scale readout (&le;1,500 g).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="sec-4" style="break-inside: avoid; page-break-inside: avoid;">
+      <h2><span class="sec-num">04</span> Fabrication Process &amp; Materials Used</h2>
+      <p>A full 24G galvanized-iron (GI) enclosure weighs <code>866.8 g</code> before motors or battery, making the <code>1.5 kg</code> ceiling unbuildable. We adopt a <strong>hybrid steel-plus-PETG construction</strong> that concentrates sheet-metal stiffness in the lower load path and plow while keeping upper mounts light and rapidly iterable at the KEC Makerspace.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Structural Element</th>
+            <th>Material &amp; Gauge</th>
+            <th>Area / Geometry</th>
+            <th>Nom. Mass</th>
+            <th>Fabrication Process &amp; Finish</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Chassis T-Baseplate</td>
+            <td>24G (0.7 mm) GI Sheet</td>
+            <td class="num">260.8 cm&sup2; · 15 mm flanges</td>
+            <td class="num">143.3 g</td>
+            <td>1:1 DXF transfer, tin-snip/shear cut, 90&deg; brake bends, deburred <code>R6 mm</code> corners</td>
+          </tr>
+          <tr>
+            <td>Passive Front Plow</td>
+            <td>20G (1.0 mm) GI Sheet</td>
+            <td class="num">145.9 cm&sup2; · 20&deg; slope</td>
+            <td class="num">114.5 g</td>
+            <td>Shear cut, 20&deg; bend, blunted <code>R1.0/2.0 mm</code> lip, matte-black coat to kill stray IR</td>
+          </tr>
+          <tr>
+            <td>Mounts, Shelf &amp; Baffles</td>
+            <td>3D-Printed Black PETG</td>
+            <td class="num">2 mm vented shelf, 4 walls</td>
+            <td class="num">~145 g</td>
+            <td>FDM 0.2 mm layer, 30–40% gyroid infill; separates BTS7960 fins from 3S LiPo</td>
+          </tr>
+          <tr>
+            <td>Wheel Hubs &amp; Fasteners</td>
+            <td>Metal 6 mm Hub / M3–M4 Steel</td>
+            <td class="num">Captive M3 + Ø2 mm pin</td>
+            <td class="num">~68 g</td>
+            <td>Countersunk flush M4 base bolts; cross-pinned or metal hubs resist 3.14 N&middot;m stall</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="sec-5">
+      <h2><span class="sec-num">05</span> Electronics, Sensors, Actuators &amp; Power Systems</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 228" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Power bus and signal architecture block diagram">
+          <defs>
+            <marker id="arr-pwr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f1216"/>
+            </marker>
+            <marker id="arr-sig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/>
+            </marker>
+          </defs>
+          <!-- Background bands -->
+          <rect x="4" y="4" width="752" height="96" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="12" y="18" font-family="Cascadia Mono, Consolas, monospace" font-size="9" font-weight="700" fill="#075985">HIGH-CURRENT POWER BUS (11.1–12.6 V DC · STAR TOPOLOGY)</text>
+
+          <rect x="4" y="108" width="752" height="116" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="12" y="122" font-family="Cascadia Mono, Consolas, monospace" font-size="9" font-weight="700" fill="#075985">LOGIC, SENSING &amp; UI SUBSYSTEM (5 V / 3.3 V ISOLATED RAIL)</text>
+
+          <!-- Power chain boxes -->
+          <rect x="14" y="28" width="112" height="58" rx="3" fill="#ffffff" stroke="#0f1216" stroke-width="1.4"/>
+          <text x="70" y="45" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f1216">3S LiPo Battery</text>
+          <text x="70" y="58" text-anchor="middle" font-size="8.2" fill="#334155">11.1 V (12.6 V max)</text>
+          <text x="70" y="70" text-anchor="middle" font-size="8" fill="#334155">2200 mAh · 35C+ · XT60</text>
+          <text x="70" y="81" text-anchor="middle" font-size="7.5" fill="#713f12">+ LVA Buzzer Alarm</text>
+
+          <line x1="126" y1="57" x2="152" y2="57" stroke="#0f1216" stroke-width="2" marker-end="url(#arr-pwr)"/>
+
+          <rect x="154" y="34" width="84" height="46" rx="3" fill="#fefce8" stroke="#a16207" stroke-width="1.4"/>
+          <text x="196" y="53" text-anchor="middle" font-size="9" font-weight="700" fill="#0f1216">Blade Fuse</text>
+          <text x="196" y="66" text-anchor="middle" font-size="8.2" fill="#713f12">20 A / 25 A Inline</text>
+
+          <line x1="238" y1="57" x2="264" y2="57" stroke="#0f1216" stroke-width="2" marker-end="url(#arr-pwr)"/>
+
+          <rect x="266" y="28" width="116" height="58" rx="3" fill="#fefce8" stroke="#a16207" stroke-width="1.6"/>
+          <text x="324" y="46" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f1216">E-Stop Kill Switch</text>
+          <text x="324" y="59" text-anchor="middle" font-size="8.2" fill="#713f12">KCD4 20–30 A DC</text>
+          <text x="324" y="71" text-anchor="middle" font-size="7.8" fill="#334155">Top-Rear Accessible</text>
+
+          <!-- Star Bus Node -->
+          <line x1="382" y1="57" x2="416" y2="57" stroke="#0f1216" stroke-width="2"/>
+          <circle cx="416" cy="57" r="4" fill="#0f1216"/>
+          <text x="416" y="44" text-anchor="middle" font-size="7.6" font-weight="700" fill="#0f1216">STAR</text>
+
+          <!-- To BTS7960 -->
+          <line x1="420" y1="57" x2="452" y2="57" stroke="#0f1216" stroke-width="2" marker-end="url(#arr-pwr)"/>
+          <rect x="454" y="28" width="132" height="58" rx="3" fill="#ffffff" stroke="#0f1216" stroke-width="1.4"/>
+          <text x="520" y="45" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f1216">2× BTS7960 H-Bridge</text>
+          <text x="520" y="58" text-anchor="middle" font-size="8" fill="#334155">20 kHz LEDC PWM · Active Brake</text>
+          <text x="520" y="70" text-anchor="middle" font-size="7.8" fill="#334155">1000 µF + SMBJ18A TVS</text>
+
+          <line x1="586" y1="57" x2="614" y2="57" stroke="#0f1216" stroke-width="2" marker-end="url(#arr-pwr)"/>
+          <rect x="616" y="28" width="130" height="58" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.4"/>
+          <text x="681" y="46" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f1216">2× 12 V DC Motors</text>
+          <text x="681" y="59" text-anchor="middle" font-size="8.2" fill="#075985">200 RPM High-Torque</text>
+          <text x="681" y="72" text-anchor="middle" font-size="7.8" fill="#334155">6 mm Shaft · 70×40 Wheels</text>
+
+          <!-- Branch down from Star Bus to LM2596 -->
+          <line x1="416" y1="61" x2="416" y2="146" stroke="#0f1216" stroke-width="1.6"/>
+          <line x1="416" y1="146" x2="140" y2="146" stroke="#0f1216" stroke-width="1.6" marker-end="url(#arr-pwr)"/>
+
+          <!-- Logic rail boxes -->
+          <rect x="14" y="130" width="124" height="46" rx="3" fill="#f6f8fa" stroke="#0f1216" stroke-width="1.3"/>
+          <text x="76" y="147" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0f1216">Schottky + LM2596</text>
+          <text x="76" y="159" text-anchor="middle" font-size="7.8" fill="#334155">5 V Buck + 470 µF Bulk</text>
+          <text x="76" y="170" text-anchor="middle" font-size="7.6" fill="#334155">Brownout-Isolated Rail</text>
+
+          <line x1="138" y1="158" x2="168" y2="158" stroke="#0369a1" stroke-width="1.5" marker-end="url(#arr-sig)"/>
+
+          <rect x="170" y="130" width="166" height="82" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+          <text x="253" y="147" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f1216">ESP32-S3 (N16R8)</text>
+          <text x="253" y="160" text-anchor="middle" font-size="8" fill="#075985">Dual-Core FreeRTOS (Zero RF)</text>
+          <text x="253" y="173" text-anchor="middle" font-size="7.7" fill="#334155">Core 0: 1 kHz IR · 50 Hz ToF</text>
+          <text x="253" y="185" text-anchor="middle" font-size="7.7" fill="#334155">Core 1: 200 Hz FSM (P0–P8)</text>
+          <text x="253" y="198" text-anchor="middle" font-size="7.5" fill="#334155">PSRAM GPIO 33–37 Reserved</text>
+
+          <!-- 74HCT244 Buffer up to BTS7960 -->
+          <line x1="336" y1="154" x2="452" y2="154" stroke="#0369a1" stroke-width="1.5" marker-end="url(#arr-sig)"/>
+          <rect x="454" y="130" width="132" height="42" rx="3" fill="#ffffff" stroke="#0369a1" stroke-width="1.3"/>
+          <text x="520" y="147" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0f1216">74HCT244 Level Buffer</text>
+          <text x="520" y="160" text-anchor="middle" font-size="7.8" fill="#334155">3.3 V &rarr; 5 V PWM / EN</text>
+          <line x1="520" y1="130" x2="520" y2="88" stroke="#0369a1" stroke-width="1.5" marker-end="url(#arr-sig)"/>
+
+          <!-- Sensors & UI -->
+          <rect x="596" y="128" width="150" height="28" rx="3" fill="#f6f8fa" stroke="#0369a1" stroke-width="1.2"/>
+          <text x="671" y="141" text-anchor="middle" font-size="8.1" font-weight="700" fill="#0f1216">5× VL53L0X ToF (I2C)</text>
+          <text x="671" y="151" text-anchor="middle" font-size="7.2" fill="#334155">0x30–0x34 · -65/-26/0/+26/+65&deg;</text>
+
+          <rect x="596" y="160" width="150" height="28" rx="3" fill="#f6f8fa" stroke="#0369a1" stroke-width="1.2"/>
+          <text x="671" y="173" text-anchor="middle" font-size="8.1" font-weight="700" fill="#0f1216">6× TCRT5000 IR (ADC1)</text>
+          <text x="671" y="183" text-anchor="middle" font-size="7.2" fill="#334155">FL,FR,ML,MR,BL,BR · 3.3 V AO</text>
+
+          <rect x="596" y="192" width="150" height="26" rx="3" fill="#f6f8fa" stroke="#64748b" stroke-width="1.2"/>
+          <text x="671" y="204" text-anchor="middle" font-size="8" font-weight="700" fill="#0f1216">PCF8574 DIP · Start · Buzzer</text>
+          <text x="671" y="214" text-anchor="middle" font-size="7.2" fill="#334155">0x20 · GPIO 40 / 41 / 47</text>
+
+          <!-- Sensor lines to ESP32 -->
+          <line x1="596" y1="142" x2="588" y2="142" stroke="#0369a1" stroke-width="1.2"/>
+          <line x1="596" y1="174" x2="588" y2="174" stroke="#0369a1" stroke-width="1.2"/>
+          <line x1="596" y1="205" x2="588" y2="205" stroke="#0369a1" stroke-width="1.2"/>
+          <line x1="588" y1="142" x2="588" y2="205" stroke="#0369a1" stroke-width="1.2"/>
+          <line x1="588" y1="194" x2="338" y2="194" stroke="#0369a1" stroke-width="1.4" marker-end="url(#arr-sig)"/>
+        </svg>
+        <div class="diagram-caption">Figure 1 — Star-routed 3S power bus with inline fuse, top-rear KCD4 E-stop, Schottky-isolated 5 V logic rail, 74HCT244 motor-logic buffering, and ESP32-S3 sensor bus.</div>
+      </div>
+
+      <div class="grid-2">
+        <table>
+          <thead>
+            <tr>
+              <th>Subsystem</th>
+              <th>Hardware &amp; Key Electrical Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ToF Array (5×)</strong></td>
+              <td><code>VL53L0X</code> at <code>[-65&deg;, -26&deg;, 0&deg;, +26&deg;, +65&deg;]</code>, recessed <code>20–25 mm</code> in matte-black baffles; open-drain <code>XSHUT</code> boot to <code>0x30–0x34</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Edge Array (6×)</strong></td>
+              <td><code>TCRT5000</code> (<code>FL, FR, ML, MR, BL, BR</code>) at <code>3.3 V</code>, analog <code>AO</code> on ESP32-S3 <strong>ADC1</strong> (<code>GPIO 1,2,4,5,6,7</code>), <code>5–7 mm</code> lens inside <code>3.0–3.5 mm</code> black skirts.</td>
+            </tr>
+            <tr>
+              <td><strong>Ultrasonics (0)</strong></td>
+              <td><code>HC-SR04</code> rejected (60 ms ping cycle and acoustic crosstalk on wood).</td>
+            </tr>
+            <tr>
+              <td><strong>UI &amp; Start</strong></td>
+              <td><code>PCF8574 (0x20)</code> 4-pos DIP (<code>SW2..0 + DIP4</code>), recessed <code>START_BTN (GPIO 40)</code>, optional <code>TSOP38238 (GPIO 41)</code>, active piezo buzzer (<code>GPIO 47</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="photo-slot">
+          <div class="photo-slot-title">[INSERT PHOTO: OPEN-CHASSIS WIRING &amp; HARNESS]</div>
+          <div class="photo-slot-desc">Clear overhead photo showing XT60, inline blade fuse, KCD4 kill switch, 74HCT244 buffer, JST sensor leads, and thermal shelf separation.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="sec-6" style="break-inside: avoid; page-break-inside: avoid;">
+      <h2><span class="sec-num">06</span> Software Architecture &amp; Control Algorithms</h2>
+      <p>Firmware runs on <strong>ESP32-S3 (N16R8)</strong> using a deterministic dual-core FreeRTOS partition. <strong>Core 0</strong> handles sensor acquisition (<code>1 kHz</code> TCRT5000 ADC1 polling with boot black-floor calibration and <code>3-of-3</code> debounce; <code>~50 Hz</code> VL53L0X ranging with median-of-3 filter, saturation-to-<code>0 mm</code> clamping, dynamic ring-diameter gate, and automatic 9-clock I2C bus recovery; <code>20 Hz</code> UI/start polling). <strong>Core 1</strong> executes a lock-free <code>200 Hz</code> (<code>5 ms</code> tick) <strong>Priority FSM (P0–P8)</strong> driving <code>20 kHz</code> LEDC PWM with asymmetric slew-rate ramping (smooth acceleration, instant active braking on edge trips) guarded by a <code>500 ms</code> hardware task watchdog.</p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 118" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Priority FSM P0 to P8 preemption stack">
+          <defs>
+            <marker id="arr-fsm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#075985"/>
+            </marker>
+          </defs>
+          <text x="8" y="13" font-family="Cascadia Mono, Consolas, monospace" font-size="8.6" font-weight="700" fill="#075985">CORE 1 DETERMINISTIC PRIORITY FSM (200 Hz / 5 ms TICK · HIGHER PRIORITY PREEMPTS LOWER ON EVERY TICK)</text>
+
+          <!-- Row 1: Safety & Survival (P0-P4) -->
+          <rect x="8" y="22" width="138" height="38" rx="3" fill="#fefce8" stroke="#a16207" stroke-width="1.5"/>
+          <text x="77" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P0 SAFETY_STOP</text>
+          <text x="77" y="50" text-anchor="middle" font-size="7.3" fill="#713f12">E-stop / WDT / Fault</text>
+
+          <line x1="146" y1="41" x2="160" y2="41" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="162" y="22" width="138" height="38" rx="3" fill="#fefce8" stroke="#a16207" stroke-width="1.4"/>
+          <text x="231" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P1 EDGE_ESCAPE</text>
+          <text x="231" y="50" text-anchor="middle" font-size="7.3" fill="#713f12">Active brake + back + turn</text>
+
+          <line x1="300" y1="41" x2="314" y2="41" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="316" y="22" width="146" height="38" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.4"/>
+          <text x="389" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P2 UNDER_PUSH_ESC</text>
+          <text x="389" y="50" text-anchor="middle" font-size="7.3" fill="#075985">Rear line + front target</text>
+
+          <line x1="462" y1="41" x2="476" y2="41" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="478" y="22" width="142" height="38" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.4"/>
+          <text x="549" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P3 STALL_BREAK</text>
+          <text x="549" y="50" text-anchor="middle" font-size="7.3" fill="#075985">1.8 s deadlock pivot</text>
+
+          <line x1="620" y1="41" x2="634" y2="41" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="636" y="22" width="116" height="38" rx="3" fill="#f6f8fa" stroke="#64748b" stroke-width="1.3"/>
+          <text x="694" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P4 WAIT_START</text>
+          <text x="694" y="50" text-anchor="middle" font-size="7.3" fill="#334155">5 s countdown / IR</text>
+
+          <!-- Connector down to Row 2 -->
+          <path d="M 694 60 L 694 68 L 88 68 L 88 74" fill="none" stroke="#075985" stroke-width="1.3" marker-end="url(#arr-fsm)"/>
+
+          <!-- Row 2: Combat & Search (P5-P8) -->
+          <rect x="8" y="76" width="174" height="36" rx="3" fill="#f6f8fa" stroke="#0369a1" stroke-width="1.3"/>
+          <text x="95" y="91" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P5 OPENING_GAMBIT</text>
+          <text x="95" y="104" text-anchor="middle" font-size="7.3" fill="#334155">3-bit DIP playbook (8 modes)</text>
+
+          <line x1="182" y1="94" x2="198" y2="94" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="200" y="76" width="174" height="36" rx="3" fill="#f6f8fa" stroke="#0369a1" stroke-width="1.3"/>
+          <text x="287" y="91" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P6 PUSH_RAM</text>
+          <text x="287" y="104" text-anchor="middle" font-size="7.3" fill="#334155">Full-thrust center ToF lock</text>
+
+          <line x1="374" y1="94" x2="390" y2="94" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="392" y="76" width="174" height="36" rx="3" fill="#f6f8fa" stroke="#0369a1" stroke-width="1.3"/>
+          <text x="479" y="91" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P7 TRACK_AND_ALIGN</text>
+          <text x="479" y="104" text-anchor="middle" font-size="7.3" fill="#334155">Proportional ToF yaw steer</text>
+
+          <line x1="566" y1="94" x2="582" y2="94" stroke="#075985" stroke-width="1.4" marker-end="url(#arr-fsm)"/>
+
+          <rect x="584" y="76" width="168" height="36" rx="3" fill="#f6f8fa" stroke="#64748b" stroke-width="1.3"/>
+          <text x="668" y="91" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f1216">P8 SEARCH</text>
+          <text x="668" y="104" text-anchor="middle" font-size="7.3" fill="#334155">Center-biased (&gt;90 s tie-break)</text>
+        </svg>
+        <div class="diagram-caption">Figure 2 — Preemptive Priority FSM evaluated at 200 Hz on Core 1; safety and cliff-escape states unconditionally override offensive pursuit.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section id="sec-7">
+      <h2><span class="sec-num">07</span> Communication Systems &amp; Autonomy Mechanisms</h2>
+      <div class="grid-2">
+        <div>
+          <ul>
+            <li><strong>Zero Wireless Control (Rulebook Sec 5.3.4):</strong> Competition firmware strips all RF stacks at compile time (<code>CONFIG_BT_ENABLED=n</code> in <code>sdkconfig.defaults</code>). Zero source files include <code>WiFi.h</code>, <code>esp_wifi.h</code>, <code>esp_now.h</code>, or <code>BLEDevice.h</code>; no runtime <code>esp_wifi_stop()</code> stub is linked.</li>
+            <li><strong>Binary ELF Audit:</strong> Running <code>nm firmware.elf | grep -E "esp_wifi|esp_bt|ble_"</code> returns strictly empty output, proving no radio symbols exist in flash.</li>
+            <li><strong>Dual-Mode Start Protocol:</strong> <code>DIP4 = 0</code> selects manual recessed push-button with a <code>5,000 ms</code> monotonic countdown and buzzer ticks; <code>DIP4 = 1</code> selects an external <code>38 kHz</code> IR start module (<code>TSOP38238</code> on <code>GPIO 41</code>).</li>
+          </ul>
+        </div>
+        <div class="photo-slot">
+          <div class="photo-slot-title">[INSERT PHOTO: nm ELF VERIFICATION SCREENSHOT]</div>
+          <div class="photo-slot-desc">Terminal output showing <code>nm firmware.elf | grep -E "esp_wifi|esp_bt|ble_"</code> returning zero symbols + firmware build hash.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section id="sec-8">
+      <h2><span class="sec-num">08</span> Working Principle &amp; Competition Strategy</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>3-Bit DIP Opening Gambit Playbook</h3>
+          <p>Hardware DIP bits <code>SW2..SW0</code> select 8 pre-match openings without reflashing, covering both Rulebook Sec 7.2 adjacent-90&deg; starts and center-square starts:</p>
+          <ul>
+            <li><code>000 AUTO_SCAN</code> (default): Rapid sweep + immediate lock.</li>
+            <li><code>001 ADJ_LEFT_90</code> / <code>010 ADJ_RIGHT_90</code>: Fast 90&deg; snap-turn toward adjacent opponent.</li>
+            <li><code>011 CENTER_PROBE</code>: Controlled advance to claim Dohyo center.</li>
+            <li><code>100 ARC_FLANK_L</code> / <code>101 ARC_FLANK_R</code>: Curved flank to avoid razor-low head-on wedges.</li>
+            <li><code>110 MATADOR_COUNTER</code>: Sidestep bait + flank counter-ram.</li>
+            <li><code>111 BENCH_DIAG</code>: Motors locked; live sensor/LED bench check.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Defensive &amp; Rule-Edge Survival Logic</h3>
+          <ul>
+            <li><strong>Under-Push Escape (<code>P2</code>):</strong> If rear IR triggers while a frontal ToF target is close, the robot pivots and drives forward-diagonally instead of reversing off the cliff.</li>
+            <li><strong>Stall Deadlock Break (<code>P3</code>):</strong> Triggers after <code>1.8 s</code> of zero range change under full push—executes a sharp disengage-and-reangle maneuver well before the <code>20 s</code> immobilization fault.</li>
+            <li><strong>Tie-Breaker Center Bias:</strong> After <code>t = 90 s</code>, <code>P8 SEARCH</code> tightens its patrol radius toward the Dohyo center to win the <code>2:00</code> proximity decision.</li>
+            <li><strong>Anti-Spectator Gate:</strong> Dynamic ToF cap (<code>120 cm</code> normal, <code>85 cm</code> for <code>600 ms</code> post-edge) rejects spectators outside the <code>152.4 cm</code> ring.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section id="sec-9" style="break-inside: avoid; page-break-inside: avoid;">
+      <h2><span class="sec-num">09</span> Testing, Troubleshooting &amp; Performance Results</h2>
+      <div class="callout-measure">
+        <strong>Pre-Submission Bench Gate:</strong> Replace every <code>[TO MEASURE]</code> entry below with actual calibrated readings from the final inspection-state robot prior to PDF export.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Verification Test</th>
+            <th>Target / Pass Criterion</th>
+            <th>Measured / Observed Result</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2D Dohyo Simulation</strong> (<code>sim/</code>)</td>
+            <td>High win rate vs 5 archetypes; <strong>0% self-ring-out</strong></td>
+            <td><span class="tag-measure">[TO MEASURE: win % &amp; self-out %]</span></td>
+            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+          </tr>
+          <tr>
+            <td><strong>Assembled Scale Mass</strong></td>
+            <td><code>&le; 1,450 g</code> target (hard cap <code>1,500 g</code>)</td>
+            <td><span class="tag-measure">[TO MEASURE] g</span> (nom 1,383.8 g)</td>
+            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+          </tr>
+          <tr>
+            <td><strong>Motor Bench Characterization</strong></td>
+            <td>Verify RPM, free/stall A, unit mass (&lt;220 g ea)</td>
+            <td><span class="tag-measure">[TO MEASURE] RPM · A · g</span></td>
+            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+          </tr>
+          <tr>
+            <td><strong>TCRT5000 Contrast (3.3 V)</strong></td>
+            <td>Clean black vs white ADC1 margin; 10/10 edge stops</td>
+            <td>Black <span class="tag-measure">[TO MEASURE]</span> · White <span class="tag-measure">[TO MEASURE]</span></td>
+            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+          </tr>
+          <tr>
+            <td><strong>25×25×25 cm Box &amp; Kill Switch</strong></td>
+            <td>Fits freely in box; instant full cut under load</td>
+            <td><span class="tag-measure">[TO MEASURE: clearance &amp; load cut]</span></td>
+            <td><span class="tag-measure">[PASS/FAIL]</span></td>
+          </tr>
+          <tr>
+            <td><strong>RF-Free Firmware Audit</strong></td>
+            <td><code>nm firmware.elf</code> returns 0 Wi-Fi/BLE symbols</td>
+            <td><span class="tag-ok">0 SYMBOLS (COMPILE-STRIPPED)</span></td>
+            <td><span class="tag-measure">[VERIFY]</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Key Engineering Mitigations Applied During Pre-Build Audit:</strong> (1) Resolved 8 CAD bounding-box overlaps by adding a <code>2 mm</code> vented PETG thermal shelf separating BTS7960 heatsinks from the 3S LiPo; (2) Added a <code>74HCT244</code> level shifter to fix 3.3 V ESP32-S3 logic-high incompatibility with BTS7960 <code>74HC244</code> inputs; (3) Replaced undersized toggle switches with a <code>20–30 A</code> DC KCD4 rocker kill switch and inline <code>20 A / 25 A</code> blade fuse; (4) Added I2C 100 kHz compatibility check for the <code>PCF8574</code> DIP expander.</p>
+    </section>
+
+    <!-- SECTION 10 -->
+    <section id="sec-10">
+      <h2><span class="sec-num">10</span> Safety Measures Incorporated</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Electrical Safety</h3>
+          <ul>
+            <li><code>11.1 V</code> nom / <code>12.6 V</code> max (strictly <code>&le; 24 V DC</code>).</li>
+            <li>Inline <code>20 A / 25 A</code> automotive blade fuse directly after XT60.</li>
+            <li>Top-rear accessible <code>20–30 A</code> DC KCD4 emergency kill switch.</li>
+            <li>LiPo low-voltage buzzer alarm, Velcro + foam cradle, <code>2 mm</code> vented PETG thermal barrier, balance charger &amp; LiPo-safe bag.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Mechanical Safety</h3>
+          <ul>
+            <li>Zero weapons, zero lifters, zero flippers, zero entanglers.</li>
+            <li>Blunted <code>R1.0 mm / 2.0 mm</code> flat plow lip (non-cutting).</li>
+            <li>Deburred <code>R6 mm</code> exterior sheet-metal corner chamfers.</li>
+            <li>Flush countersunk M4 fasteners; zero detaching or sacrificial parts.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Software &amp; Arena Safety</h3>
+          <ul>
+            <li><code>500 ms</code> hardware task watchdog forces motor outputs off on hang.</li>
+            <li>Active-brake <code>P1 EDGE_ESCAPE</code> prevents <code>30 cm</code> drops off the Dohyo.</li>
+            <li><code>5,000 ms</code> start countdown clears hands before actuator enable.</li>
+            <li>Compile-time RF stripping eliminates accidental remote actuation.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 11 -->
+    <section id="sec-11">
+      <h2><span class="sec-num">11</span> Innovation &amp; Potential Real-World Applications</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Disaster Debris Clearance (<em>Sumo Resilience</em>)</h3>
+          <p>The core sensing-and-pushing loop—low-profile angled deflector, five-zone laser ranging, deterministic cliff-edge rejection, stall-recovery maneuvering, and hardwired emergency cut-off—maps directly to compact <strong>autonomous rubble-clearing and hazardous-ledge inspection rovers</strong> operating in GPS- and RF-denied post-disaster environments.</p>
+        </div>
+        <div class="card">
+          <h3>Modular Multi-Event Platform (<em>Drishti</em>)</h3>
+          <p>By isolating hardware drivers behind a thin board-support layer (<code>bsp_motor</code>, <code>bsp_tcrt</code>, <code>bsp_tof</code>) and standardizing on keyed JST sensor harnesses, <strong>&gt;85% of the chassis, power stage, and sensor array</strong> transfers directly to KEC's <strong>Drishti</strong> line-follower, maze-solver, and autonomous obstacle-race events with minimal rework.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <span>Yantra X — Autonomous Akhada · Section 13 Technical Documentation</span>
+      <span>KEC EPC × RBTC · Target Export: [TeamName_CompetitionName.pdf] (3–5 pp A4)</span>
+    </footer>
+  </main>
+</body>
+</html>
