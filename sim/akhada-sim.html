@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yantra X — Autonomous Akhada 2D Dohyo Simulator</title>
+  <style>
+    :root {
+      --bg: #0f1216;
+      --panel: #161b22;
+      --panel-elev: #1d242e;
+      --border: #2a3340;
+      --text: #e6edf3;
+      --muted: #8b98a8;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.16);
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .brand span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .scoreboard {
+      display: flex;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      align-items: center;
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+    }
+
+    .score-pill strong { font-size: 13px; }
+    .c-win { color: var(--green); }
+    .c-loss { color: var(--red); }
+    .c-draw { color: var(--amber); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 16px;
+      padding: 16px 20px 24px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .canvas-card {
+      position: relative;
+      background: #0b0e12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      max-height: 76vh;
+      width: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .overlay-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 18, 22, 0.88);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+      z-index: 4;
+    }
+
+    .overlay-banner.visible { display: block; }
+
+    .canvas-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(15, 18, 22, 0.78);
+      border: 1px solid rgba(42, 51, 64, 0.9);
+      padding: 5px 9px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .canvas-timer {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(15, 18, 22, 0.85);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .canvas-timer.tie-warn {
+      color: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .canvas-legend {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .state-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      border: 1px solid transparent;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: fit-content;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-elev);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover { background: #26303d; border-color: #3f4c5e; }
+    button.primary {
+      background: #0ea5e9;
+      border-color: #38bdf8;
+      color: #06131c;
+    }
+    button.primary:hover { background: #38bdf8; }
+    button.batch {
+      width: 100%;
+      background: var(--accent-dim);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+    }
+    button.batch:hover { background: rgba(56, 189, 248, 0.25); }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .field-head code {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    select {
+      width: 100%;
+      background: var(--panel-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: var(--sans);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .seg button {
+      padding: 6px 8px;
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
+    .seg button.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .check input { accent-color: var(--accent); }
+
+    .mc-out {
+      display: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      line-height: 1.55;
+    }
+
+    .mc-out.visible { display: block; }
+
+    .log-box {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      height: 124px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .log-entry { color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+    .log-entry .t { color: #566376; }
+    .log-entry.warn { color: var(--amber); }
+    .log-entry.danger { color: var(--red); }
+    .log-entry.good { color: var(--green); }
+    .log-entry.info { color: var(--accent); }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Yantra X — Autonomous Akhada 2D Simulator</h1>
+      <span>Dohyo 152.4 cm · 220×230 mm · 1.38 kg · 5× VL53L0X · 6× TCRT5000</span>
+    </div>
+    <div class="scoreboard">
+      <div class="score-pill">W <strong class="c-win" id="sc-win">0</strong></div>
+      <div class="score-pill">L <strong class="c-loss" id="sc-loss">0</strong></div>
+      <div class="score-pill">D <strong class="c-draw" id="sc-draw">0</strong></div>
+      <div class="score-pill">Self-Out <strong class="c-loss" id="sc-self">0</strong></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="stage-col">
+      <div class="canvas-card" id="canvas-wrap">
+        <canvas id="dohyo" aria-label="Autonomous Akhada Dohyo simulation"></canvas>
+        <div class="canvas-hud" id="hud-left">200 RPM · μ=0.90 · 12.2V · Gate 120cm</div>
+        <div class="canvas-timer" id="hud-timer">02:00.0</div>
+        <div class="overlay-banner" id="banner"></div>
+        <div class="canvas-legend">
+          <div>
+            <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Us (EPC/RBTC)</span>
+            <span class="legend-item" style="margin-left:8px"><i class="dot" style="background:#f97316"></i>Opponent</span>
+            <span class="legend-item" style="margin-left:8px"><i class="dot" style="background:#22c55e"></i>ToF Hit</span>
+            <span class="legend-item" style="margin-left:8px"><i class="dot" style="background:#ef4444"></i>TCRT White / Ignored Spec</span>
+          </div>
+          <div>Space: Play/Pause · R: Reset · Drag bots when paused</div>
+        </div>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="stat-box">
+          <div class="stat-label">FSM State</div>
+          <div class="stat-val"><span id="t-state" class="state-badge">WAIT_START</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active ToF Gate</div>
+          <div class="stat-val" id="t-tof">0 / 5 · 120 cm</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Center Dist (Us / Opp)</div>
+          <div class="stat-val" id="t-dist">0.0 / 0.0 cm</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Motor PWM (L / R)</div>
+          <div class="stat-val" id="t-pwm">+0% / +0%</div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="btn-row">
+        <button class="primary" id="btn-play">Play</button>
+        <button id="btn-step">Step</button>
+        <button id="btn-reset">Reset</button>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Match Setup (Sec 7.2 &amp; DIP)</div>
+        <label class="field">
+          <span class="field-head"><span>DIP Opening Gambit</span><code id="dip-code">110</code></span>
+          <select id="sel-gambit">
+            <option value="000">000 — ADJ_LEFT_90 (snap 90° L)</option>
+            <option value="001">001 — ADJ_RIGHT_90 (snap 90° R)</option>
+            <option value="010">010 — CENTER_PROBE (seize center)</option>
+            <option value="011">011 — ARC_FLANK_L (curve left)</option>
+            <option value="100">100 — ARC_FLANK_R (curve right)</option>
+            <option value="101">101 — MATADOR_COUNTER (dodge rush)</option>
+            <option value="110" selected>110 — AUTO_SCAN (fail-safe)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-head"><span>Opponent Archetype</span></span>
+          <select id="sel-opp">
+            <option value="bullet">Bullet Charger (blind straight rush)</option>
+            <option value="flanker">Flank Sweeper (curved side sweep)</option>
+            <option value="turret">Center Turret (spin &amp; aggressive push)</option>
+            <option value="heavy">Heavy Wedge (1.3× head-on push force)</option>
+            <option value="erratic">Random Erratic (jukes &amp; pauses)</option>
+            <option value="none">No Opponent (edge self-out test)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-head"><span>Start Zone Geometry</span></span>
+          <select id="sel-start">
+            <option value="adj_l" selected>Adjacent 90° — Opp Left (Sec 7.2 text)</option>
+            <option value="adj_r">Adjacent 90° — Opp Right (Sec 7.2 text)</option>
+            <option value="center">Center Square — Face-to-Face (diagram)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Physics &amp; Hardware</div>
+        <div class="seg" role="group" aria-label="Motor RPM">
+          <button id="rpm-200" class="active">200 RPM (BOM)</button>
+          <button id="rpm-300">300 RPM (Alt)</button>
+        </div>
+
+        <label class="field">
+          <span class="field-head"><span>Tire Friction μ (painted wood)</span><code id="v-mu">0.90</code></span>
+          <input type="range" id="rng-mu" min="0.55" max="1.25" step="0.05" value="0.90" />
+        </label>
+
+        <label class="field">
+          <span class="field-head"><span>3S LiPo Voltage</span><code id="v-volt">12.2 V</code></span>
+          <input type="range" id="rng-volt" min="11.1" max="12.6" step="0.1" value="12.2" />
+        </label>
+
+        <label class="field">
+          <span class="field-head"><span>Sim Speed</span><code id="v-speed">1.0×</code></span>
+          <input type="range" id="rng-speed" min="0.25" max="4" step="0.25" value="1" />
+        </label>
+
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="chk-tof" checked /> ToF Cones</label>
+          <label class="check"><input type="checkbox" id="chk-tcrt" checked /> 6× TCRT</label>
+          <label class="check"><input type="checkbox" id="chk-spec" checked /> Spectators</label>
+          <label class="check"><input type="checkbox" id="chk-trail" checked /> Trails</label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Fast Sweep &amp; Event Log</div>
+        <button class="batch" id="btn-mc">Run 50-Round Monte Carlo (±12° jitter)</button>
+        <div class="mc-out" id="mc-out"></div>
+        <div class="log-box" id="log-box"></div>
+        <div class="hint">Try <strong>300 RPM + μ=0.60 + No Opponent</strong> to watch the stopping-distance self-ring-out caught in the audit.</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // === Verified Yantra X Constants (cm, s, rad) ===
+      const DOHYO_R = 76.2;            // 5 ft diameter = 152.4 cm
+      const LINE_W = 2.54;             // 1 inch white boundary
+      const BLACK_R = DOHYO_R - LINE_W;// 73.66 cm playable inner radius
+      const GRAVITY = 981.0;           // cm/s^2
+      const DT = 0.005;                // 200 Hz control tick (ESP32-S3 Core 1)
+      const MATCH_LIMIT = 120.0;       // 2-minute round
+
+      // Robot geometry synced to chassis-mech.md (cm)
+      // Origin at drive axle center: rear bumper at -6.0, plow tip at +16.0
+      const BOT_X_REAR = -6.0;
+      const BOT_X_FRONT = 16.0;        // 22.0 cm total length
+      const BOT_HALF_W = 11.5;         // 23.0 cm total width
+      const WHEEL_D = 7.0;             // 70 mm wheel
+      const WHEEL_TRACK = 18.8;        // W_t = 188 mm
+      const BOT_COLLIDE_R = 11.2;      // Effective contact radius for circle-circle push resolution
+
+      // 5x VL53L0X ToF angles (deg, + is left/CCW in math coords) & 25 deg FoV
+      const TOF_ANGLES_DEG = [-65, -26, 0, 26, 65];
+      const TOF_ANGLES = TOF_ANGLES_DEG.map(d => (d * Math.PI) / 180);
+      const TOF_HALF_FOV = (12.5 * Math.PI) / 180;
+      const TOF_ORIGIN_X = 7.8;        // recessed 20-25 mm behind bumper x=10.0
+      const TOF_RECESS_OFFSET = 2.2;   // cm inside physical front face
+
+      // 6x TCRT5000 positions relative to drive axle (cm) — FL/FR = 9.0 cm ahead of axle
+      const TCRT_SENSORS = [
+        { name: "FL", x: 9.0,  y:  9.5 },
+        { name: "FR", x: 9.0,  y: -9.5 },
+        { name: "ML", x: 4.8,  y:  9.2 },
+        { name: "MR", x: 4.8,  y: -9.2 },
+        { name: "BL", x: -3.8, y:  5.8 },
+        { name: "BR", x: -3.8, y: -5.8 },
+      ];
+
+      // Spectators standing outside the elevated Dohyo (130-175 cm from center)
+      const SPECTATORS = [
+        { x: 112, y: 88, r: 10 },
+        { x: -125, y: 74, r: 11 },
+        { x: 35, y: -138, r: 10 },
+        { x: -95, y: -115, r: 9 },
+      ];
+
+      const STATE_COLORS = {
+        WAIT_START: "#8b98a8",
+        OPENING_GAMBIT: "#a78bfa",
+        SEARCH: "#38bdf8",
+        TRACK_AND_ALIGN: "#22d3ee",
+        PUSH_RAM: "#22c55e",
+        EDGE_ESCAPE: "#ef4444",
+        UNDER_PUSH_ESCAPE: "#f97316",
+        STALL_DEADLOCK_BREAK: "#f59e0b",
+      };
+
+      // === UI Refs ===
+      const canvas = document.getElementById("dohyo");
+      const ctx = canvas.getContext("2d");
+      const elPlay = document.getElementById("btn-play");
+      const elStep = document.getElementById("btn-step");
+      const elReset = document.getElementById("btn-reset");
+      const elMc = document.getElementById("btn-mc");
+      const elMcOut = document.getElementById("mc-out");
+      const elBanner = document.getElementById("banner");
+      const elTimer = document.getElementById("hud-timer");
+      const elHudLeft = document.getElementById("hud-left");
+      const elLog = document.getElementById("log-box");
+      const elTState = document.getElementById("t-state");
+      const elTToF = document.getElementById("t-tof");
+      const elTDist = document.getElementById("t-dist");
+      const elTPwm = document.getElementById("t-pwm");
+
+      const elGambit = document.getElementById("sel-gambit");
+      const elOpp = document.getElementById("sel-opp");
+      const elStart = document.getElementById("sel-start");
+      const elDipCode = document.getElementById("dip-code");
+      const elRpm200 = document.getElementById("rpm-200");
+      const elRpm300 = document.getElementById("rpm-300");
+      const elMu = document.getElementById("rng-mu");
+      const elVolt = document.getElementById("rng-volt");
+      const elSpeed = document.getElementById("rng-speed");
+      const elChkToF = document.getElementById("chk-tof");
+      const elChkTcrt = document.getElementById("chk-tcrt");
+      const elChkSpec = document.getElementById("chk-spec");
+      const elChkTrail = document.getElementById("chk-trail");
+
+      const score = { win: 0, loss: 0, draw: 0, self: 0 };
+
+      const cfg = {
+        gambit: "110",
+        opp: "bullet",
+        start: "adj_l",
+        rpm: 200,
+        mu: 0.90,
+        volt: 12.2,
+        speed: 1.0,
+        showToF: true,
+        showTcrt: true,
+        showSpec: true,
+        showTrail: true,
+      };
+
+      // === Helpers ===
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function wrapAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      }
+      function dist(ax, ay, bx, by) { return Math.hypot(bx - ax, by - ay); }
+      function toWorld(bot, lx, ly) {
+        const c = Math.cos(bot.theta), s = Math.sin(bot.theta);
+        return { x: bot.x + lx * c - ly * s, y: bot.y + lx * s + ly * c };
+      }
+      function maxNoLoadSpeedCm(rpm, volt) {
+        // v_nl = pi * D * RPM / 60 * (V / 12.0), loaded factor ~0.86
+        return Math.PI * WHEEL_D * (rpm / 60) * (volt / 12.0) * 0.88;
+      }
+      function logMsg(text, cls = "") {
+        const row = document.createElement("div");
+        row.className = "log-entry " + cls;
+        const ts = sim ? sim.t.toFixed(2).padStart(5, "0") : "00.00";
+        row.innerHTML = `<span class="t">[${ts}s]</span> ${text}`;
+        elLog.prepend(row);
+        while (elLog.children.length > 60) elLog.removeChild(elLog.lastChild);
+      }
+
+      // Ray-circle intersection distance (returns distance >= 0 or Infinity)
+      function rayCircle(ox, oy, dx, dy, cx, cy, cr) {
+        const fx = ox - cx, fy = oy - cy;
+        const b = 2 * (fx * dx + fy * dy);
+        const c = fx * fx + fy * fy - cr * cr;
+        let disc = b * b - 4 * c;
+        if (disc < 0) return Infinity;
+        disc = Math.sqrt(disc);
+        const t1 = (-b - disc) * 0.5;
+        if (t1 >= 0) return t1;
+        const t2 = (-b + disc) * 0.5;
+        return t2 >= 0 ? 0.0 : Infinity;
+      }
+
+      // === Robot State Factory ===
+      function makeBot(x, y, theta, isHero) {
+        return {
+          x, y, theta,
+          vx: 0, vy: 0, w: 0,
+          cmdL: 0, cmdR: 0,     // actual ramped PWM [-1..1]
+          targetL: 0, targetR: 0,
+          braking: false,
+          isHero,
+          trail: [],
+          trailTick: 0,
+          // FSM
+          state: "OPENING_GAMBIT",
+          stateT: 0,
+          phase: 0,
+          gambitInit: false,
+          lastSeenSide: 1,
+          lostTimer: 0,
+          postEdgeGate: 0,
+          stallTimer: 0,
+          stallPrevD: 999,
+          stallDir: 1,
+          underPushStreak: 0,
+          escDir: 1,
+          // Sensors
+          tcrtCnt: [0, 0, 0, 0, 0, 0],
+          tcrt: [false, false, false, false, false, false],
+          tofRaw: [Infinity, Infinity, Infinity, Infinity, Infinity],
+          tofValid: [false, false, false, false, false],
+          tofSpec: [false, false, false, false, false],
+          tofHist: [[], [], [], [], []],
+          tofConsec: 0,
+          tofTimer: 0,
+          // Opponent AI
+          oppTimer: 0,
+          oppPhase: 0,
+          oppJuke: 1,
+        };
+      }
+
+      function createSim(localCfg = cfg, jitterRad = 0, silent = false) {
+        // Compute starting positions (adjacent 90 deg @ r=38 cm, or center square face-to-face)
+        let hx, hy, ht, ox, oy, ot;
+        const j1 = (Math.random() * 2 - 1) * jitterRad;
+        const j2 = (Math.random() * 2 - 1) * jitterRad;
+        if (localCfg.start === "adj_l") {
+          // Hero on bottom (-y), facing +y (center); Opponent on left (-x) facing +x (center)
+          hx = 0; hy = -38; ht = Math.PI / 2 + j1;
+          ox = -38; oy = 0; ot = 0 + j2;
+        } else if (localCfg.start === "adj_r") {
+          hx = 0; hy = -38; ht = Math.PI / 2 + j1;
+          ox = 38; oy = 0; ot = Math.PI + j2;
+        } else {
+          // Center square face-to-face (~34 cm apart)
+          hx = -17; hy = 0; ht = 0 + j1;
+          ox = 17; oy = 0; ot = Math.PI + j2;
+        }
+
+        const hero = makeBot(hx, hy, ht, true);
+        const opp = localCfg.opp === "none" ? null : makeBot(ox, oy, ot, false);
+        return {
+          t: 0,
+          running: false,
+          ended: false,
+          result: null, // "win" | "loss" | "draw"
+          reason: "",
+          hero,
+          opp,
+          cfg: { ...localCfg },
+          silent,
+        };
+      }
+
+      // === Sensor Polling ===
+      function updateSensors(sim, bot) {
+        // 1) TCRT5000 @ 200 Hz sim tick (3-sample debounce modeled via consecutive ticks)
+        for (let i = 0; i < TCRT_SENSORS.length; i++) {
+          const s = TCRT_SENSORS[i];
+          const p = toWorld(bot, s.x, s.y);
+          const r = Math.hypot(p.x, p.y);
+          const onWhite = r >= BLACK_R;
+          if (onWhite) {
+            bot.tcrtCnt[i] = Math.min(5, bot.tcrtCnt[i] + 1);
+            if (bot.tcrtCnt[i] >= 1) bot.tcrt[i] = true; // 5 ms tick >= 3 ms real debounce
+          } else {
+            bot.tcrtCnt[i] = Math.max(0, bot.tcrtCnt[i] - 1);
+            if (bot.tcrtCnt[i] <= 0) bot.tcrt[i] = false;
+          }
+        }
+
+        // 2) VL53L0X ToF @ 50 Hz (20 ms cycle) with 25 deg cone & anti-spectator gate
+        bot.tofTimer -= DT;
+        if (bot.tofTimer <= 0) {
+          bot.tofTimer = 0.020;
+          const gateCm = bot.postEdgeGate > 0 ? 85.0 : 120.0;
+          const target = bot.isHero ? sim.opp : sim.hero;
+          const origin = toWorld(bot, TOF_ORIGIN_X, 0);
+          let anyHit = false;
+
+          for (let i = 0; i < TOF_ANGLES.length; i++) {
+            const ang = bot.theta + TOF_ANGLES[i];
+            // Sample 3 rays across the 25 deg FoV cone
+            let bestRaw = Infinity;
+            const rays = [ang - TOF_HALF_FOV * 0.72, ang, ang + TOF_HALF_FOV * 0.72];
+            for (const ra of rays) {
+              const dx = Math.cos(ra), dy = Math.sin(ra);
+              if (target) {
+                const d = rayCircle(origin.x, origin.y, dx, dy, target.x, target.y, BOT_COLLIDE_R);
+                if (d < bestRaw) bestRaw = d;
+              }
+              if (bot.isHero && sim.cfg.showSpec) {
+                for (const sp of SPECTATORS) {
+                  const ds = rayCircle(origin.x, origin.y, dx, dy, sp.x, sp.y, sp.r);
+                  if (ds < bestRaw) bestRaw = ds;
+                }
+              }
+            }
+
+            // Add +/- 3% Gaussian-ish noise & 30 mm saturation cure
+            let meas = bestRaw;
+            if (Number.isFinite(meas)) {
+              meas = meas * (1 + (Math.random() * 2 - 1) * 0.03);
+              if (meas < 3.0 + TOF_RECESS_OFFSET) meas = 0.5; // contact saturation mapped to close
+            }
+            const distFromBumper = Number.isFinite(meas) ? Math.max(0, meas - TOF_RECESS_OFFSET) : Infinity;
+
+            // Median-of-3 temporal filter
+            const hist = bot.tofHist[i];
+            hist.push(distFromBumper);
+            if (hist.length > 3) hist.shift();
+            const med = [...hist].sort((a, b) => a - b)[Math.floor(hist.length / 2)];
+
+            bot.tofRaw[i] = med;
+            bot.tofSpec[i] = Number.isFinite(med) && med > gateCm && med < 200;
+            bot.tofValid[i] = Number.isFinite(med) && med <= gateCm;
+            if (bot.tofValid[i]) anyHit = true;
+          }
+          bot.tofConsec = anyHit ? Math.min(5, bot.tofConsec + 1) : 0;
+        }
+      }
+
+      function setHeroState(sim, hero, next, msg = "", cls = "") {
+        if (hero.state !== next) {
+          hero.state = next;
+          hero.stateT = 0;
+          hero.phase = 0;
+          if (!sim.silent && msg) logMsg(msg, cls);
+        }
+      }
+
+      // === Hero Priority FSM (Exact P1-P8 from strategy-fsm.md) ===
+      function stepHeroFSM(sim, h) {
+        h.stateT += DT;
+        if (h.postEdgeGate > 0) h.postEdgeGate -= DT;
+
+        const [FL, FR, ML, MR, BL, BR] = h.tcrt;
+        const frontEdge = FL || FR || ML || MR;
+        const rearEdge = BL || BR;
+
+        // Closest valid front ToF & weighted bearing
+        let minFront = Infinity, minAny = Infinity, wSum = 0, aSum = 0, validCnt = 0;
+        let leftClear = 0, rightClear = 0;
+        for (let i = 0; i < 5; i++) {
+          if (h.tofValid[i]) {
+            validCnt++;
+            const d = h.tofRaw[i];
+            const w = 1.0 / Math.max(d, 5.0);
+            wSum += w;
+            aSum += w * TOF_ANGLES_DEG[i];
+            if (d < minAny) minAny = d;
+            if (i >= 1 && i <= 3 && d < minFront) minFront = d;
+            if (i >= 3) leftClear += 1 / Math.max(d, 10);
+            if (i <= 1) rightClear += 1 / Math.max(d, 10);
+          }
+        }
+        const bearingDeg = wSum > 0 ? aSum / wSum : 0;
+        const hasTarget = validCnt > 0 && h.tofConsec >= 2;
+        const centered = h.tofValid[2] || (h.tofValid[1] && h.tofValid[3]) || Math.abs(bearingDeg) < 16;
+        if (hasTarget && Math.abs(bearingDeg) > 5) h.lastSeenSide = bearingDeg >= 0 ? 1 : -1;
+
+        const rpmScale = 200 / sim.cfg.rpm; // adjust spin/turn durations cleanly if 300 RPM selected
+        h.braking = false;
+
+        // --- P2: UNDER_PUSH_ESCAPE (Rear cliff + close front opponent trap!) ---
+        if (rearEdge && minFront <= 18.0 && h.state !== "UNDER_PUSH_ESCAPE") {
+          h.underPushStreak++;
+          h.escDir = BR ? 1 : BL ? -1 : (leftClear < rightClear ? 1 : -1);
+          setHeroState(sim, h, "UNDER_PUSH_ESCAPE",
+            `UNDER_PUSH_ESCAPE — Rear ${BL ? "BL" : ""}${BR ? "BR" : ""} + front ${minFront.toFixed(0)}cm (no reverse!)`, "danger");
+        }
+        // --- P1: EDGE_ESCAPE (Highest normal priority) ---
+        else if (frontEdge && h.state !== "EDGE_ESCAPE" && h.state !== "UNDER_PUSH_ESCAPE") {
+          if (FL && !FR) h.escDir = -1;       // spin right
+          else if (FR && !FL) h.escDir = 1;   // spin left
+          else if (ML && !MR) h.escDir = -1;
+          else if (MR && !ML) h.escDir = 1;
+          else h.escDir = h.lastSeenSide >= 0 ? 1 : -1;
+          setHeroState(sim, h, "EDGE_ESCAPE",
+            `EDGE_ESCAPE — ${FL ? "FL " : ""}${FR ? "FR " : ""}${ML ? "ML " : ""}${MR ? "MR " : ""}`, "warn");
+        }
+        // Solo rear edge (not being pushed) -> burst forward!
+        else if (rearEdge && minFront > 18.0 && h.state !== "EDGE_ESCAPE" && h.state !== "UNDER_PUSH_ESCAPE") {
+          h.escDir = 0; // forward burst
+          setHeroState(sim, h, "EDGE_ESCAPE", `EDGE_ESCAPE — Rear ${BL ? "BL" : ""}${BR ? "BR" : ""} burst FWD`, "warn");
+        }
+
+        // === State Actions ===
+        switch (h.state) {
+          case "OPENING_GAMBIT": {
+            const g = sim.cfg.gambit;
+            if (!h.gambitInit) {
+              h.gambitInit = true;
+              if (!sim.silent) logMsg(`OPENING_GAMBIT DIP=${g}`, "info");
+            }
+            // Early target exit after 60 ms blind guard (skip for flank/matador maneuvers so they finish dodging!)
+            if (g !== "101" && g !== "011" && g !== "100" && h.stateT > 0.06 && validCnt > 0 && minAny <= 100) {
+              setHeroState(sim, h, "TRACK_AND_ALIGN", `Early ToF lock @ ${minAny.toFixed(0)}cm`, "info");
+              return;
+            }
+            if (g === "000") { // ADJ_LEFT_90
+              h.targetL = -0.9; h.targetR = 0.9;
+              if (h.stateT >= 0.25 * rpmScale) setHeroState(sim, h, "SEARCH");
+            } else if (g === "001") { // ADJ_RIGHT_90
+              h.targetL = 0.9; h.targetR = -0.9;
+              if (h.stateT >= 0.25 * rpmScale) setHeroState(sim, h, "SEARCH");
+            } else if (g === "010") { // CENTER_PROBE
+              h.targetL = 0.7; h.targetR = 0.7;
+              if (h.stateT >= 0.35 * rpmScale) setHeroState(sim, h, "SEARCH");
+            } else if (g === "011") { // ARC_FLANK_L
+              if (h.stateT < 0.42 * rpmScale) { h.targetL = 0.35; h.targetR = 0.95; }
+              else if (h.stateT < 0.54 * rpmScale) { h.targetL = 0.85; h.targetR = -0.85; }
+              else setHeroState(sim, h, "SEARCH");
+            } else if (g === "100") { // ARC_FLANK_R
+              if (h.stateT < 0.42 * rpmScale) { h.targetL = 0.95; h.targetR = 0.35; }
+              else if (h.stateT < 0.54 * rpmScale) { h.targetL = -0.85; h.targetR = 0.85; }
+              else setHeroState(sim, h, "SEARCH");
+            } else if (g === "101") { // MATADOR_COUNTER
+              if (h.stateT < 0.28 * rpmScale) { h.targetL = -0.80; h.targetR = -0.20; }
+              else if (h.stateT < 0.48 * rpmScale) { h.targetL = 0.85; h.targetR = -0.85; }
+              else setHeroState(sim, h, "SEARCH");
+            } else { // 110 AUTO_SCAN
+              if (h.stateT < 0.06) { h.targetL = 0; h.targetR = 0; }
+              else setHeroState(sim, h, "SEARCH");
+            }
+            break;
+          }
+
+          case "SEARCH": {
+            if (hasTarget) {
+              setHeroState(sim, h, "TRACK_AND_ALIGN", `Target locked (${bearingDeg.toFixed(0)}°, ${minAny.toFixed(0)}cm)`, "info");
+              return;
+            }
+            const distCenter = Math.hypot(h.x, h.y);
+            const lateTie = sim.t > 90.0;
+            // Alternate spin-scan + cautious center-biased forward step
+            const cycle = h.stateT % 0.70;
+            if (cycle < 0.45) {
+              const s = h.lastSeenSide >= 0 ? 1 : -1;
+              h.targetL = -0.58 * s;
+              h.targetR = 0.58 * s;
+            } else {
+              // If past 90s tie-breaker and already near center, hold gently
+              const fwd = (lateTie && distCenter < 20) ? 0.15 : 0.55;
+              h.targetL = fwd;
+              h.targetR = fwd;
+            }
+            break;
+          }
+
+          case "TRACK_AND_ALIGN": {
+            if (!hasTarget) {
+              h.lostTimer += DT;
+              if (h.lostTimer > 0.25) {
+                h.lostTimer = 0;
+                setHeroState(sim, h, "SEARCH");
+                return;
+              }
+            } else {
+              h.lostTimer = 0;
+            }
+            if (hasTarget && centered && minFront <= 30.0) {
+              h.stallTimer = 0;
+              h.stallPrevD = minFront;
+              setHeroState(sim, h, "PUSH_RAM", `PUSH_RAM @ ${minFront.toFixed(0)}cm`, "good");
+              return;
+            }
+            const uTurn = clamp(bearingDeg / 65.0, -1, 1) * 0.75;
+            const base = Math.abs(bearingDeg) < 18 ? 0.85 : 0.62;
+            h.targetL = clamp(base - uTurn, -1, 1);
+            h.targetR = clamp(base + uTurn, -1, 1);
+            break;
+          }
+
+          case "PUSH_RAM": {
+            if (!hasTarget) {
+              h.lostTimer += DT;
+              if (h.lostTimer > 0.15) {
+                h.lostTimer = 0;
+                setHeroState(sim, h, "TRACK_AND_ALIGN");
+                return;
+              }
+            } else {
+              h.lostTimer = 0;
+            }
+            const trim = clamp(bearingDeg / 90.0, -0.2, 0.2);
+            h.targetL = clamp(1.0 - trim, 0.7, 1.0);
+            h.targetR = clamp(1.0 + trim, 0.7, 1.0);
+
+            // Track deadlock progress
+            if (Math.abs(minFront - h.stallPrevD) < 4.0 && minFront < 18.0) {
+              h.stallTimer += DT;
+            } else {
+              h.stallTimer = 0;
+              h.stallPrevD = minFront;
+            }
+            if (h.stallTimer >= 1.80) {
+              h.stallTimer = 0;
+              h.stallDir = -h.stallDir;
+              setHeroState(sim, h, "STALL_DEADLOCK_BREAK", "STALL_DEADLOCK_BREAK (1.8s stalemate)", "warn");
+            }
+            break;
+          }
+
+          case "EDGE_ESCAPE": {
+            if (h.escDir === 0) {
+              // Rear-only white line burst forward
+              h.targetL = 0.85; h.targetR = 0.85;
+              if (h.stateT >= 0.18) {
+                h.postEdgeGate = 0.60;
+                setHeroState(sim, h, "SEARCH");
+              }
+              break;
+            }
+            if (h.stateT < 0.06) {
+              // Phase 1: Active dynamic short-brake
+              h.targetL = 0; h.targetR = 0;
+              h.braking = true;
+            } else if (h.stateT < 0.26) {
+              // Phase 2: Curved/straight reverse away from line
+              if (FL && !FR) { h.targetL = -0.85; h.targetR = -0.55; }
+              else if (FR && !FL) { h.targetL = -0.55; h.targetR = -0.85; }
+              else { h.targetL = -0.80; h.targetR = -0.80; }
+            } else if (h.stateT < (0.26 + 0.34 * rpmScale)) {
+              // Phase 3: Spin inward (~120 deg)
+              h.targetL = -0.90 * h.escDir;
+              h.targetR = 0.90 * h.escDir;
+            } else {
+              h.postEdgeGate = 0.60;
+              h.underPushStreak = 0;
+              setHeroState(sim, h, "SEARCH");
+            }
+            break;
+          }
+
+          case "UNDER_PUSH_ESCAPE": {
+            // Never reverse! Pivot-juke + tangential peel forward
+            if (h.stateT < 0.18) {
+              h.targetL = h.escDir > 0 ? -0.35 : 1.0;
+              h.targetR = h.escDir > 0 ? 1.0 : -0.35;
+            } else if (h.stateT < 0.40) {
+              h.targetL = h.escDir > 0 ? 0.55 : 0.95;
+              h.targetR = h.escDir > 0 ? 0.95 : 0.55;
+            } else {
+              h.postEdgeGate = 0.50;
+              setHeroState(sim, h, hasTarget ? "TRACK_AND_ALIGN" : "SEARCH");
+            }
+            break;
+          }
+
+          case "STALL_DEADLOCK_BREAK": {
+            if (h.stateT < 0.14) {
+              h.targetL = -0.85; h.targetR = -0.85;
+            } else if (h.stateT < (0.14 + 0.16 * rpmScale)) {
+              h.targetL = -0.90 * h.stallDir; h.targetR = 0.90 * h.stallDir;
+            } else if (h.stateT < (0.36 + 0.16 * rpmScale)) {
+              h.targetL = h.stallDir > 0 ? 0.92 : 0.65;
+              h.targetR = h.stallDir > 0 ? 0.65 : 0.92;
+            } else {
+              setHeroState(sim, h, hasTarget ? "TRACK_AND_ALIGN" : "SEARCH");
+            }
+            break;
+          }
+        }
+      }
+
+      // === Opponent Archetype AI ===
+      function stepOpponentAI(sim, o) {
+        o.oppTimer += DT;
+        o.braking = false;
+        const [FL, FR, ML, MR, BL, BR] = o.tcrt;
+        const frontEdge = FL || FR || ML || MR;
+
+        if (frontEdge) {
+          // Simple opponent edge save
+          o.targetL = -0.75; o.targetR = -0.45;
+          o.oppPhase = 99;
+          o.oppTimer = 0;
+          return;
+        }
+        if (o.oppPhase === 99) {
+          if (o.oppTimer < 0.25) { o.targetL = -0.75; o.targetR = -0.45; return; }
+          if (o.oppTimer < 0.50) { o.targetL = -0.8; o.targetR = 0.8; return; }
+          o.oppPhase = 0; o.oppTimer = 0;
+        }
+
+        const dx = sim.hero.x - o.x, dy = sim.hero.y - o.y;
+        const err = wrapAngle(Math.atan2(dy, dx) - o.theta);
+        const type = sim.cfg.opp;
+
+        if (type === "bullet") {
+          // Blind straight charge across Dohyo!
+          o.targetL = 1.0; o.targetR = 1.0;
+        } else if (type === "flanker") {
+          if (o.oppTimer < 0.55) { o.targetL = 0.95; o.targetR = 0.35; }
+          else {
+            const u = clamp(err * 1.8, -0.9, 0.9);
+            o.targetL = clamp(0.85 - u, -1, 1);
+            o.targetR = clamp(0.85 + u, -1, 1);
+          }
+        } else if (type === "turret") {
+          if (Math.abs(err) < 0.25) { o.targetL = 0.95; o.targetR = 0.95; }
+          else {
+            const s = err >= 0 ? 1 : -1;
+            o.targetL = -0.65 * s; o.targetR = 0.65 * s;
+          }
+        } else if (type === "heavy") {
+          // Slow sturdy tracker, big head-on push advantage
+          const u = clamp(err * 1.5, -0.7, 0.7);
+          o.targetL = clamp(0.78 - u, -1, 1);
+          o.targetR = clamp(0.78 + u, -1, 1);
+        } else if (type === "erratic") {
+          if (Math.floor(sim.t * 2) % 3 === 0 && o.oppTimer > 0.45) {
+            o.oppJuke = Math.random() < 0.5 ? 1 : -1;
+            o.oppTimer = 0;
+          }
+          const u = clamp(err * 1.2 + o.oppJuke * 0.35, -0.9, 0.9);
+          o.targetL = clamp(0.65 - u, -1, 1);
+          o.targetR = clamp(0.65 + u, -1, 1);
+        }
+      }
+
+      // === Differential Drive Kinematics + Asymmetric PWM Ramp + Coulomb Friction ===
+      function integrateBot(sim, bot, rpm) {
+        // Asymmetric slew-rate: accel capped +0.12/5ms (anti-spin), brake/reverse instant
+        for (const side of ["L", "R"]) {
+          const tgt = bot["target" + side];
+          let cur = bot["cmd" + side];
+          if (bot.braking || Math.sign(tgt) !== Math.sign(cur) || Math.abs(tgt) < Math.abs(cur)) {
+            cur = tgt;
+          } else {
+            const step = 0.12;
+            cur += clamp(tgt - cur, -step, step);
+          }
+          bot["cmd" + side] = cur;
+        }
+
+        const vMax = maxNoLoadSpeedCm(rpm, sim.cfg.volt);
+        const targetVL = bot.cmdL * vMax;
+        const targetVR = bot.cmdR * vMax;
+        const desV = (targetVL + targetVR) * 0.5;
+        const desW = (targetVR - targetVL) / WHEEL_TRACK;
+
+        const c = Math.cos(bot.theta), s = Math.sin(bot.theta);
+        const desVx = desV * c;
+        const desVy = desV * s;
+
+        // Clamp acceleration by tire Coulomb friction (mu * g)
+        const maxDv = sim.cfg.mu * GRAVITY * DT * (bot.braking ? 1.0 : 0.92);
+        const dvx = desVx - bot.vx, dvy = desVy - bot.vy;
+        const dmag = Math.hypot(dvx, dvy);
+        if (dmag > maxDv && dmag > 1e-6) {
+          bot.vx += (dvx / dmag) * maxDv;
+          bot.vy += (dvy / dmag) * maxDv;
+        } else {
+          bot.vx = desVx;
+          bot.vy = desVy;
+        }
+
+        const maxDw = (sim.cfg.mu * GRAVITY / (WHEEL_TRACK * 0.45)) * DT;
+        bot.w += clamp(desW - bot.w, -maxDw, maxDw);
+
+        bot.x += bot.vx * DT;
+        bot.y += bot.vy * DT;
+        bot.theta = wrapAngle(bot.theta + bot.w * DT);
+
+        bot.trailTick++;
+        if (bot.trailTick % 6 === 0) {
+          bot.trail.push({ x: bot.x, y: bot.y });
+          if (bot.trail.length > 140) bot.trail.shift();
+        }
+      }
+
+      // === Rigid-Body Push / Wedge Collision Resolution ===
+      function resolveCollision(sim) {
+        const h = sim.hero, o = sim.opp;
+        if (!o) return;
+        const dx = o.x - h.x, dy = o.y - h.y;
+        const d = Math.hypot(dx, dy);
+        const minD = BOT_COLLIDE_R * 2;
+        if (d >= minD || d < 1e-5) return;
+
+        const nx = dx / d, ny = dy / d;
+        const overlap = minD - d;
+
+        // Positional separation
+        h.x -= nx * overlap * 0.5;
+        h.y -= ny * overlap * 0.5;
+        o.x += nx * overlap * 0.5;
+        o.y += ny * overlap * 0.5;
+
+        // Push force along contact normal
+        const hAlign = Math.cos(h.theta) * nx + Math.sin(h.theta) * ny;   // +1 = hero nose into opp
+        const oAlign = Math.cos(o.theta) * -nx + Math.sin(o.theta) * -ny; // +1 = opp nose into hero
+
+        const hDrive = Math.max(0, (h.cmdL + h.cmdR) * 0.5) * Math.max(0.15, hAlign);
+        const oDrive = Math.max(0, (o.cmdL + o.cmdR) * 0.5) * Math.max(0.15, oAlign);
+
+        let hForce = hDrive * sim.cfg.mu * 1.0;
+        let oForce = oDrive * 0.90;
+        if (sim.cfg.opp === "heavy" && oAlign > 0.65 && hAlign > 0.65) {
+          oForce *= 1.3; // Head-on heavy wedge advantage!
+        }
+        // Flanking bonus: striking opponent's side/rear multiplies effective push!
+        if (hAlign > 0.65 && oAlign < 0.35) hForce *= 1.45;
+        if (oAlign > 0.65 && hAlign < 0.35) oForce *= 1.45;
+
+        const net = (hForce - oForce) * 26.0 * DT;
+        h.vx += nx * net * 0.5;
+        h.vy += ny * net * 0.5;
+        o.vx += nx * net * 0.85;
+        o.vy += ny * net * 0.85;
+
+        // Separate net positions directly during active shoving
+        const shove = (hForce - oForce) * 22.0 * DT;
+        h.x += nx * shove * 0.45;
+        h.y += ny * shove * 0.45;
+        o.x += nx * shove * 0.45;
+        o.y += ny * shove * 0.45;
+      }
+
+      function checkEnd(sim) {
+        const hr = Math.hypot(sim.hero.x, sim.hero.y);
+        const hOut = hr > DOHYO_R + 2.5; // chassis center over outer Dohyo rim
+        const or = sim.opp ? Math.hypot(sim.opp.x, sim.opp.y) : 0;
+        const oOut = sim.opp ? or > DOHYO_R + 2.5 : false;
+
+        if (oOut && !hOut) {
+          sim.ended = true; sim.result = "win"; sim.reason = "Opponent pushed out of Dohyo!";
+        } else if (hOut && !oOut) {
+          sim.ended = true; sim.result = "loss";
+          sim.reason = sim.opp ? "Hero left the Dohyo!" : "SELF RING-OUT! (Increase μ or use 200 RPM)";
+        } else if (hOut && oOut) {
+          sim.ended = true; sim.result = "draw"; sim.reason = "Double ring-out — Replay!";
+        } else if (sim.t >= MATCH_LIMIT) {
+          sim.ended = true;
+          if (!sim.opp) {
+            sim.result = "win"; sim.reason = "2:00 complete — 0 self-outs!";
+          } else if (Math.abs(hr - or) < 1.0) {
+            sim.result = "draw"; sim.reason = "Time-up tie — Replay!";
+          } else if (hr < or) {
+            sim.result = "win"; sim.reason = `Time-up tiebreaker: closer to center (${hr.toFixed(1)} vs ${or.toFixed(1)} cm)`;
+          } else {
+            sim.result = "loss"; sim.reason = `Time-up tiebreaker: opp closer (${or.toFixed(1)} vs ${hr.toFixed(1)} cm)`;
+          }
+        }
+      }
+
+      function stepSim(sim) {
+        if (sim.ended) return;
+        sim.t += DT;
+        updateSensors(sim, sim.hero);
+        if (sim.opp) updateSensors(sim, sim.opp);
+
+        stepHeroFSM(sim, sim.hero);
+        if (sim.opp) stepOpponentAI(sim, sim.opp);
+
+        integrateBot(sim, sim.hero, sim.cfg.rpm);
+        if (sim.opp) integrateBot(sim, sim.opp, 210);
+
+        resolveCollision(sim);
+        checkEnd(sim);
+      }
+
+      // === Rendering ===
+      let sim = createSim();
+      let dragging = null;
+
+      function getView() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(300, Math.round(rect.width * dpr));
+        const h = Math.max(300, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+        }
+        const scale = Math.min(w, h) / (DOHYO_R * 2.55); // leaves margin for spectators
+        return { w, h, cx: w * 0.5, cy: h * 0.5, scale, dpr };
+      }
+
+      function drawBot(ctx, bot, view, isHero) {
+        const { cx, cy, scale } = view;
+        const px = cx + bot.x * scale;
+        const py = cy - bot.y * scale; // +y math is up on screen
+
+        // Motion trail
+        if (cfg.showTrail && bot.trail.length > 1) {
+          ctx.beginPath();
+          for (let i = 0; i < bot.trail.length; i++) {
+            const tx = cx + bot.trail[i].x * scale;
+            const ty = cy - bot.trail[i].y * scale;
+            if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+          }
+          ctx.strokeStyle = isHero ? "rgba(56, 189, 248, 0.35)" : "rgba(249, 115, 22, 0.28)";
+          ctx.lineWidth = Math.max(1.5, 0.7 * scale);
+          ctx.stroke();
+        }
+
+        // ToF Cones (Hero only)
+        if (isHero && cfg.showToF) {
+          const org = toWorld(bot, TOF_ORIGIN_X, 0);
+          const ox = cx + org.x * scale;
+          const oy = cy - org.y * scale;
+          const gateCm = bot.postEdgeGate > 0 ? 85.0 : 120.0;
+
+          for (let i = 0; i < TOF_ANGLES.length; i++) {
+            const ang = bot.theta + TOF_ANGLES[i];
+            const raw = bot.tofRaw[i];
+            const isValid = bot.tofValid[i];
+            const isSpec = bot.tofSpec[i];
+            const drawLen = (isValid || isSpec) ? Math.min(raw + TOF_RECESS_OFFSET, 150) : gateCm;
+
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            // canvas arc uses inverted Y angle
+            ctx.arc(ox, oy, drawLen * scale, -(ang + TOF_HALF_FOV), -(ang - TOF_HALF_FOV), false);
+            ctx.closePath();
+
+            if (isValid) {
+              ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
+              ctx.strokeStyle = "rgba(34, 197, 94, 0.65)";
+              ctx.setLineDash([]);
+            } else if (isSpec) {
+              ctx.fillStyle = "rgba(239, 68, 68, 0.08)";
+              ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+              ctx.setLineDash([4, 4]);
+            } else {
+              ctx.fillStyle = "rgba(148, 163, 184, 0.045)";
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+              ctx.setLineDash([]);
+            }
+            ctx.fill();
+            ctx.lineWidth = Math.max(1, 0.35 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+
+        // Robot body transform
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(-bot.theta);
+
+        const rear = BOT_X_REAR * scale;
+        const front = BOT_X_FRONT * scale;
+        const hw = BOT_HALF_W * scale;
+
+        // Wheels (70x40 mm at x=0, y=+/-9.4 cm)
+        ctx.fillStyle = "#1f2937";
+        ctx.strokeStyle = "#4b5563";
+        ctx.lineWidth = Math.max(1, 0.3 * scale);
+        ctx.fillRect(-3.5 * scale, -11.4 * scale, 7.0 * scale, 4.0 * scale);
+        ctx.fillRect(-3.5 * scale, 7.4 * scale, 7.0 * scale, 4.0 * scale);
+        ctx.strokeRect(-3.5 * scale, -11.4 * scale, 7.0 * scale, 4.0 * scale);
+        ctx.strokeRect(-3.5 * scale, 7.4 * scale, 7.0 * scale, 4.0 * scale);
+
+        // Main chassis (between rear bumper and plow base x=10)
+        ctx.fillStyle = isHero ? "#0f2738" : "#3a1d11";
+        ctx.strokeStyle = isHero ? "#38bdf8" : "#f97316";
+        ctx.lineWidth = Math.max(1.5, 0.5 * scale);
+        ctx.beginPath();
+        ctx.rect(rear, -hw + 2 * scale, (10.0 - BOT_X_REAR) * scale, (BOT_HALF_W * 2 - 4) * scale);
+        ctx.fill();
+        ctx.stroke();
+
+        // Passive 20 deg GI front plow (x=10 -> x=16 cm)
+        ctx.fillStyle = isHero ? "#bae6fd" : "#fdba74";
+        ctx.beginPath();
+        ctx.moveTo(10.0 * scale, -hw);
+        ctx.lineTo(front, -hw + 1.2 * scale);
+        ctx.lineTo(front, hw - 1.2 * scale);
+        ctx.lineTo(10.0 * scale, hw);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Forward arrow
+        ctx.fillStyle = isHero ? "#38bdf8" : "#f97316";
+        ctx.beginPath();
+        ctx.moveTo(5.5 * scale, 0);
+        ctx.lineTo(1.5 * scale, -3.2 * scale);
+        ctx.lineTo(1.5 * scale, 3.2 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        // KCD4 Emergency kill switch pocket (Hero)
+        if (isHero) {
+          ctx.fillStyle = "#dc2626";
+          ctx.fillRect(-4.8 * scale, -1.6 * scale, 2.6 * scale, 3.2 * scale);
+        }
+
+        // 6x TCRT5000 edge sensors
+        if (cfg.showTcrt) {
+          for (let i = 0; i < TCRT_SENSORS.length; i++) {
+            const s = TCRT_SENSORS[i];
+            ctx.beginPath();
+            ctx.arc(s.x * scale, -s.y * scale, 1.15 * scale, 0, Math.PI * 2);
+            ctx.fillStyle = bot.tcrt[i] ? "#ef4444" : "#334155";
+            ctx.fill();
+            ctx.strokeStyle = bot.tcrt[i] ? "#fef08a" : "#64748b";
+            ctx.lineWidth = Math.max(0.8, 0.25 * scale);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const view = getView();
+        const { w, h, cx, cy, scale } = view;
+        ctx.clearRect(0, 0, w, h);
+
+        // Background subtle pit grid
+        ctx.fillStyle = "#0b0e12";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(255,255,255,0.03)";
+        ctx.lineWidth = 1;
+        const step = 20 * scale;
+        for (let x = cx % step; x < w; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = cy % step; y < h; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Spectators outside elevated Dohyo
+        if (cfg.showSpec) {
+          for (const sp of SPECTATORS) {
+            const sx = cx + sp.x * scale, sy = cy - sp.y * scale;
+            ctx.beginPath();
+            ctx.arc(sx, sy, sp.r * scale, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
+            ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "rgba(248, 113, 113, 0.7)";
+            ctx.font = `${Math.max(9, Math.round(3.6 * scale))}px monospace`;
+            ctx.textAlign = "center";
+            ctx.fillText("SPEC", sx, sy + 3);
+          }
+        }
+
+        // Dohyo drop shadow (30 cm raised platform)
+        ctx.beginPath();
+        ctx.arc(cx, cy + 5 * view.dpr, DOHYO_R * scale, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fill();
+
+        // Outer white boundary ring (1 inch = 2.54 cm)
+        ctx.beginPath();
+        ctx.arc(cx, cy, DOHYO_R * scale, 0, Math.PI * 2);
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fill();
+
+        // Black-painted wood playable area
+        ctx.beginPath();
+        ctx.arc(cx, cy, BLACK_R * scale, 0, Math.PI * 2);
+        ctx.fillStyle = "#111317";
+        ctx.fill();
+
+        // Subtle wood-ring center cross & tie-breaker marker
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - 10 * scale, cy); ctx.lineTo(cx + 10 * scale, cy);
+        ctx.moveTo(cx, cy - 10 * scale); ctx.lineTo(cx, cy + 10 * scale);
+        ctx.stroke();
+
+        // Sec 7.2 start zone overlay (dashed yellow square)
+        const sq = cfg.start === "center" ? 18 : 38;
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.25)";
+        ctx.setLineDash([5, 5]);
+        ctx.strokeRect(cx - sq * scale, cy - sq * scale, sq * 2 * scale, sq * 2 * scale);
+        ctx.setLineDash([]);
+
+        // Draw bots
+        if (sim.opp) drawBot(ctx, sim.opp, view, false);
+        drawBot(ctx, sim.hero, view, true);
+
+        // Update HUD
+        const rem = Math.max(0, MATCH_LIMIT - sim.t);
+        const mins = Math.floor(rem / 60);
+        const secs = (rem % 60).toFixed(1).padStart(4, "0");
+        elTimer.textContent = `${String(mins).padStart(2, "0")}:${secs}`;
+        elTimer.classList.toggle("tie-warn", sim.t >= 90);
+        elHudLeft.textContent = `${cfg.rpm} RPM · μ=${cfg.mu.toFixed(2)} · ${cfg.volt.toFixed(1)}V · Gate ${sim.hero.postEdgeGate > 0 ? 85 : 120}cm`;
+
+        const col = STATE_COLORS[sim.hero.state] || "#8b98a8";
+        elTState.textContent = sim.hero.state;
+        elTState.style.color = col;
+        elTState.style.borderColor = col;
+        elTState.style.background = col + "1c";
+
+        const activeHits = sim.hero.tofValid.filter(Boolean).length;
+        elTToF.textContent = `${activeHits} / 5 · ${sim.hero.postEdgeGate > 0 ? 85 : 120} cm`;
+        const hd = Math.hypot(sim.hero.x, sim.hero.y).toFixed(1);
+        const od = sim.opp ? Math.hypot(sim.opp.x, sim.opp.y).toFixed(1) : "—";
+        elTDist.textContent = `${hd} / ${od} cm`;
+        const pl = Math.round(sim.hero.cmdL * 100);
+        const pr = Math.round(sim.hero.cmdR * 100);
+        elTPwm.textContent = `${pl >= 0 ? "+" : ""}${pl}% / ${pr >= 0 ? "+" : ""}${pr}%`;
+
+        if (sim.ended) {
+          elBanner.textContent = `${sim.result.toUpperCase()} — ${sim.reason}`;
+          elBanner.style.color = sim.result === "win" ? "#22c55e" : sim.result === "loss" ? "#ef4444" : "#f59e0b";
+          elBanner.classList.add("visible");
+        } else {
+          elBanner.classList.remove("visible");
+        }
+      }
+
+      // === Main Loop ===
+      let lastTs = performance.now();
+      let acc = 0;
+
+      function loop(ts) {
+        const dtReal = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (sim.running && !sim.ended) {
+          acc += dtReal * cfg.speed;
+          while (acc >= DT && !sim.ended) {
+            stepSim(sim);
+            acc -= DT;
+          }
+          if (sim.ended) {
+            sim.running = false;
+            elPlay.textContent = "Play";
+            score[sim.result]++;
+            if (!sim.opp && sim.result === "loss") score.self++;
+            else if (sim.opp && sim.reason.includes("Hero left")) score.self++;
+            document.getElementById("sc-win").textContent = score.win;
+            document.getElementById("sc-loss").textContent = score.loss;
+            document.getElementById("sc-draw").textContent = score.draw;
+            document.getElementById("sc-self").textContent = score.self;
+            logMsg(`${sim.result.toUpperCase()}: ${sim.reason}`, sim.result === "win" ? "good" : sim.result === "loss" ? "danger" : "warn");
+          }
+        }
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function resetSim() {
+        elLog.innerHTML = "";
+        sim = createSim(cfg);
+        elPlay.textContent = "Play";
+        logMsg(`Ready — DIP ${cfg.gambit}, ${cfg.opp}, ${cfg.start}`, "info");
+        render();
+      }
+
+      // === Monte Carlo 50-Round Batch ===
+      function runMonteCarlo() {
+        const N = 50;
+        let w = 0, l = 0, d = 0, self = 0, tSum = 0;
+        const jitter = (12 * Math.PI) / 180;
+        for (let i = 0; i < N; i++) {
+          const s = createSim(cfg, jitter, true);
+          while (!s.ended) stepSim(s);
+          if (s.result === "win") w++;
+          else if (s.result === "loss") { l++; if (s.reason.includes("Hero left") || s.reason.includes("SELF")) self++; }
+          else d++;
+          tSum += s.t;
+        }
+        const pct = ((w / N) * 100).toFixed(0);
+        elMcOut.classList.add("visible");
+        elMcOut.innerHTML =
+          `<strong>${N} rounds</strong> (DIP ${cfg.gambit} vs ${cfg.opp}, ${cfg.rpm} RPM, μ=${cfg.mu.toFixed(2)})\n` +
+          `Win: <span class="c-win">${w} (${pct}%)</span> · Loss: <span class="c-loss">${l}</span> · Draw: <span class="c-draw">${d}</span>\n` +
+          `Self-out: <span class="${self > 0 ? "c-loss" : "c-win"}">${self}/${N}</span> · Avg round: ${(tSum / N).toFixed(1)}s`;
+      }
+
+      // === Events ===
+      elPlay.addEventListener("click", () => {
+        if (sim.ended) resetSim();
+        sim.running = !sim.running;
+        elPlay.textContent = sim.running ? "Pause" : "Play";
+      });
+      elStep.addEventListener("click", () => {
+        sim.running = false;
+        elPlay.textContent = "Play";
+        for (let i = 0; i < 4; i++) stepSim(sim); // 20 ms step (1 ToF tick)
+        render();
+      });
+      elReset.addEventListener("click", resetSim);
+      elMc.addEventListener("click", runMonteCarlo);
+
+      elGambit.addEventListener("change", () => { cfg.gambit = elGambit.value; elDipCode.textContent = cfg.gambit; resetSim(); });
+      elOpp.addEventListener("change", () => { cfg.opp = elOpp.value; resetSim(); });
+      elStart.addEventListener("change", () => { cfg.start = elStart.value; resetSim(); });
+
+      elRpm200.addEventListener("click", () => { cfg.rpm = 200; elRpm200.classList.add("active"); elRpm300.classList.remove("active"); resetSim(); });
+      elRpm300.addEventListener("click", () => { cfg.rpm = 300; elRpm300.classList.add("active"); elRpm200.classList.remove("active"); resetSim(); });
+
+      elMu.addEventListener("input", () => { cfg.mu = parseFloat(elMu.value); sim.cfg.mu = cfg.mu; document.getElementById("v-mu").textContent = cfg.mu.toFixed(2); });
+      elVolt.addEventListener("input", () => { cfg.volt = parseFloat(elVolt.value); sim.cfg.volt = cfg.volt; document.getElementById("v-volt").textContent = cfg.volt.toFixed(1) + " V"; });
+      elSpeed.addEventListener("input", () => { cfg.speed = parseFloat(elSpeed.value); document.getElementById("v-speed").textContent = cfg.speed.toFixed(2).replace(/\.00$/, ".0") + "×"; });
+
+      elChkToF.addEventListener("change", () => { cfg.showToF = elChkToF.checked; });
+      elChkTcrt.addEventListener("change", () => { cfg.showTcrt = elChkTcrt.checked; });
+      elChkSpec.addEventListener("change", () => { cfg.showSpec = elChkSpec.checked; sim.cfg.showSpec = cfg.showSpec; });
+      elChkTrail.addEventListener("change", () => { cfg.showTrail = elChkTrail.checked; });
+
+      // Drag bots when paused
+      function pointerToWorld(ev) {
+        const view = getView();
+        const rect = canvas.getBoundingClientRect();
+        const px = (ev.clientX - rect.left) * view.dpr;
+        const py = (ev.clientY - rect.top) * view.dpr;
+        return { x: (px - view.cx) / view.scale, y: -(py - view.cy) / view.scale };
+      }
+      canvas.addEventListener("pointerdown", (ev) => {
+        if (sim.running) return;
+        const p = pointerToWorld(ev);
+        if (dist(p.x, p.y, sim.hero.x, sim.hero.y) < 15) dragging = sim.hero;
+        else if (sim.opp && dist(p.x, p.y, sim.opp.x, sim.opp.y) < 15) dragging = sim.opp;
+      });
+      window.addEventListener("pointermove", (ev) => {
+        if (!dragging) return;
+        const p = pointerToWorld(ev);
+        const r = Math.hypot(p.x, p.y);
+        const maxR = DOHYO_R - 5;
+        if (r > maxR) { dragging.x = (p.x / r) * maxR; dragging.y = (p.y / r) * maxR; }
+        else { dragging.x = p.x; dragging.y = p.y; }
+        dragging.trail = [];
+        render();
+      });
+      window.addEventListener("pointerup", () => { dragging = null; });
+
+      window.addEventListener("keydown", (ev) => {
+        if (ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT") return;
+        if (ev.code === "Space") { ev.preventDefault(); elPlay.click(); }
+        else if (ev.code === "KeyR") { resetSim(); }
+      });
+
+      resetSim();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

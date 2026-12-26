@@ -1,0 +1,41 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/
+
+# Python / Sim
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Firmware (PlatformIO / ESP-IDF)
+firmware/.pio/
+firmware/build/
+firmware/sdkconfig.old
+*.elf
+*.bin
+*.map
+
+# CAD temp/backups (keep master .FCStd / .step / small .stl)
+*.FCStd1
+*.FCBak
+*.gcode
+*.3mf
+
+# Databases & logs
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.log
+
+# Secrets / local env
+.env
+.env.*
+*.pem
+*.key
