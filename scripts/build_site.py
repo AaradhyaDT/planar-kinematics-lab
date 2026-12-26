@@ -47,6 +47,11 @@ def build_site(output_dir: Path | None = None) -> Path:
         raise FileNotFoundError(f"Required portal page missing: {index_src}")
     shutil.copy2(index_src, target / "index.html")
 
+    og_src = SITE_SRC / "og-card.png"
+    if not og_src.is_file():
+        raise FileNotFoundError(f"Required Open Graph card missing: {og_src}")
+    shutil.copy2(og_src, target / "og-card.png")
+
     if not SIM_SRC.is_file():
         raise FileNotFoundError(f"Simulator HTML missing: {SIM_SRC}")
     sim_out = target / "sim"
