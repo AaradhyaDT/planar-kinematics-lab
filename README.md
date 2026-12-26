@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/akhada-mark-dark-animated.svg">
+    <img src="docs/assets/brand/akhada-mark-light-animated.svg" alt="Autonomous Akhada emblem" width="140">
+  </picture>
+</p>
+
 # Autonomous Sumo — Yantra X: Autonomous Akhada
 
 Team workspace for our **1.5 kg, 25×25×25 cm fully autonomous 1v1 sumo robot** (Electronics Project Club × Robotics Club, KEC) competing in **Yantra X — Autonomous Akhada** (RAN rulebook, updated `24-11-2026`), with hardware/firmware structured for reuse in **Drishti**.

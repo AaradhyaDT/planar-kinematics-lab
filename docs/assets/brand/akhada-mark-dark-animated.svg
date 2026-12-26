@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-labelledby="t d">
+  <title id="t">Autonomous Akhada</title>
+  <desc id="d">A dark-mode emblem depicting a circular black Dohyo with a white Tawara ring, a blunt 20-degree wedge sumo robot sweeping its 5-beam cyan ToF laser fan, locking onto an opponent, driving it across the boundary, and triggering an amber edge alert before resetting.</desc>
+  <style>
+    .bot, .opp, .beam, .fan-cone, .beam-lock, .edge-alert {
+      transform-box: view-box;
+    }
+    .bot {
+      transform-origin: 50px 63px;
+      animation: ak-bot 5.6s cubic-bezier(0.35, 0.05, 0.25, 1) infinite;
+    }
+    .opp {
+      transform-origin: 50px 33px;
+      animation: ak-opp 5.6s cubic-bezier(0.35, 0.05, 0.25, 1) infinite;
+    }
+    .fan-cone {
+      animation: ak-cone 5.6s ease-in-out infinite;
+    }
+    .beam {
+      animation: ak-beam 5.6s ease-in-out infinite;
+    }
+    .beam-lock {
+      animation: ak-lock 5.6s ease-in-out infinite;
+    }
+    .edge-alert {
+      animation: ak-edge 5.6s ease-in-out infinite;
+    }
+    @keyframes ak-bot {
+      0%, 6%    { transform: translate(0px, 0px) rotate(0deg); }
+      13%       { transform: translate(0px, 0px) rotate(-16deg); }
+      21%       { transform: translate(0px, 0px) rotate(14deg); }
+      28%, 33%  { transform: translate(0px, 0px) rotate(0deg); }
+      44%       { transform: translate(0px, -11px) rotate(0deg); }
+      58%, 64%  { transform: translate(0px, -21px) rotate(0deg); }
+      78%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+    }
+    @keyframes ak-opp {
+      0%, 38%   { transform: translate(0px, 0px) scale(1); opacity: 1; }
+      44%       { transform: translate(0px, -1px) scale(1); opacity: 1; }
+      58%       { transform: translate(0px, -20px) scale(0.96); opacity: 0.95; }
+      68%       { transform: translate(0px, -29px) scale(0.84); opacity: 0; }
+      76%       { transform: translate(0px, 8px) scale(0.84); opacity: 0; }
+      88%, 100% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+    }
+    @keyframes ak-cone {
+      0%, 6%    { opacity: 0.14; }
+      18%       { opacity: 0.22; }
+      28%, 36%  { opacity: 0.28; }
+      54%, 68%  { opacity: 0.08; }
+      82%, 100% { opacity: 0.14; }
+    }
+    @keyframes ak-beam {
+      0%, 6%    { opacity: 0.62; }
+      18%       { opacity: 0.85; }
+      28%, 36%  { opacity: 0.45; }
+      54%, 68%  { opacity: 0.22; }
+      82%, 100% { opacity: 0.62; }
+    }
+    @keyframes ak-lock {
+      0%, 22%   { opacity: 0.72; stroke-width: 1.6; }
+      29%, 48%  { opacity: 1; stroke-width: 2.3; }
+      58%, 68%  { opacity: 0.35; stroke-width: 1.5; }
+      82%, 100% { opacity: 0.72; stroke-width: 1.6; }
+    }
+    @keyframes ak-edge {
+      0%, 50%   { opacity: 0.18; }
+      58%, 68%  { opacity: 1; }
+      78%, 100% { opacity: 0.18; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bot, .opp, .fan-cone, .beam, .beam-lock, .edge-alert {
+        animation: none;
+        transform: none;
+      }
+      .edge-alert { opacity: 0.85; }
+    }
+  </style>
+  <defs>
+    <clipPath id="dohyo-clip">
+      <circle cx="50" cy="50" r="39"/>
+    </clipPath>
+  </defs>
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="#0f1216" stroke="#2a3340" stroke-width="2.5"/>
+  <circle cx="50" cy="50" r="36" fill="#07090b" stroke="#e6edf3" stroke-width="3.4"/>
+  <line x1="41" y1="44" x2="59" y2="44" stroke="#2a3340" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="41" y1="56" x2="59" y2="56" stroke="#2a3340" stroke-width="1.4" stroke-linecap="round"/>
+  <path class="edge-alert" d="M 32.0 18.8 A 36 36 0 0 1 68.0 18.8" stroke="#f59e0b" stroke-width="3.8" stroke-linecap="round"/>
+  <g clip-path="url(#dohyo-clip)">
+    <g class="opp">
+      <rect x="42.5" y="27.5" width="15" height="11" rx="2.6" fill="#1e293b" stroke="#64748b" stroke-width="1.6"/>
+      <rect x="45.5" y="36.2" width="9" height="2" rx="1" fill="#f59e0b"/>
+    </g>
+    <g class="bot">
+      <polygon class="fan-cone" points="50,53 26.4,42.0 37.3,26.9 50,23 62.7,26.9 73.6,42.0" fill="#38bdf8" opacity="0.16"/>
+      <g stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round">
+        <line class="beam" x1="50" y1="53" x2="26.4" y2="42.0"/>
+        <line class="beam" x1="50" y1="53" x2="37.3" y2="26.9"/>
+        <line class="beam-lock" x1="50" y1="53" x2="50" y2="23"/>
+        <line class="beam" x1="50" y1="53" x2="62.7" y2="26.9"/>
+        <line class="beam" x1="50" y1="53" x2="73.6" y2="42.0"/>
+      </g>
+      <circle cx="50" cy="53" r="1.4" fill="#38bdf8"/>
+      <rect x="34.5" y="61" width="3.5" height="9" rx="1.4" fill="#475569"/>
+      <rect x="62" y="61" width="3.5" height="9" rx="1.4" fill="#475569"/>
+      <path d="M40.5 53 L59.5 53 L62.5 57.5 L62.5 69.5 Q62.5 72 60 72 L40 72 Q37.5 72 37.5 69.5 L37.5 57.5 Z" fill="#e6edf3"/>
+      <path d="M39.2 57.2 L60.8 57.2" stroke="#0f1216" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="44" y="61.5" width="12" height="6.5" rx="1.4" fill="#0f1216"/>
+      <circle cx="50" cy="64.75" r="1.7" fill="#38bdf8"/>
+    </g>
+  </g>
+</svg>
