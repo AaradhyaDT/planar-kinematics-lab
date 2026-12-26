@@ -1,0 +1,3778 @@
+{
+  "board": {
+    "name": "Yantra X Autonomous Akhada \u2014 ESP32-S3 Carrier Perfboard",
+    "width_mm": 70.0,
+    "height_mm": 90.0,
+    "pitch_mm": 2.54,
+    "grid_cols": 27,
+    "grid_rows": 35,
+    "origin_mm": [
+      1.98,
+      1.82
+    ]
+  },
+  "source_header": "firmware/include/pins.h",
+  "i2c_config": {
+    "clock_hz": 100000,
+    "pcf8574_addr_7bit": "0x20",
+    "tof_addresses_7bit": [
+      "0x30",
+      "0x31",
+      "0x32",
+      "0x33",
+      "0x34"
+    ],
+    "tof_angles_deg": [
+      0.0,
+      -26.0,
+      26.0,
+      -65.0,
+      65.0
+    ]
+  },
+  "forbidden_gpios_n16r8": [
+    0,
+    3,
+    19,
+    20,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    43,
+    44,
+    45,
+    46,
+    48
+  ],
+  "psram_dnc_gpios": [
+    33,
+    34,
+    35,
+    36,
+    37
+  ],
+  "gpio_to_net": {
+    "GPIO1": "EDGE_FL",
+    "GPIO2": "EDGE_FR",
+    "GPIO4": "EDGE_BL",
+    "GPIO5": "EDGE_BR",
+    "GPIO6": "EDGE_ML",
+    "GPIO7": "EDGE_MR",
+    "GPIO8": "VBAT_SENSE",
+    "GPIO9": "I2C_SDA",
+    "GPIO10": "I2C_SCL",
+    "GPIO11": "TOF_XSHUT_0",
+    "GPIO12": "TOF_XSHUT_1",
+    "GPIO13": "TOF_XSHUT_2",
+    "GPIO14": "TOF_XSHUT_3",
+    "GPIO15": "L_RPWM_3V3",
+    "GPIO16": "L_LPWM_3V3",
+    "GPIO17": "R_RPWM_3V3",
+    "GPIO18": "R_LPWM_3V3",
+    "GPIO21": "MOT_EN_3V3",
+    "GPIO39": "TOF_XSHUT_4",
+    "GPIO40": "START_BTN",
+    "GPIO41": "IR_RX",
+    "GPIO42": "STATUS_LED_GPIO",
+    "GPIO47": "BUZZER_CTRL"
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "kind": "MCU_SOCKET",
+      "value": "ESP32-S3-DevKitC-1 (N16R8)",
+      "description": "Dual 22-pin female headers (25.4 mm spacing); antenna right, USB-C left",
+      "orientation": "H",
+      "bbox_mm": [
+        4.66,
+        10.73,
+        66.9,
+        38.63
+      ],
+      "notes": "DO NOT CONNECT GPIO 33-37 (Octal PSRAM). Leave 0,3,19,20,38,43,44,45,46,48 unconnected.",
+      "pins": [
+        {
+          "pin": "J1.1",
+          "label": "3V3",
+          "col": 23,
+          "row": 14,
+          "x_mm": 60.4,
+          "y_mm": 37.38,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.2",
+          "label": "3V3",
+          "col": 22,
+          "row": 14,
+          "x_mm": 57.86,
+          "y_mm": 37.38,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.3",
+          "label": "EN",
+          "col": 21,
+          "row": 14,
+          "x_mm": 55.32,
+          "y_mm": 37.38,
+          "net": "NC_RST",
+          "dnc": true
+        },
+        {
+          "pin": "J1.4",
+          "label": "G4",
+          "col": 20,
+          "row": 14,
+          "x_mm": 52.78,
+          "y_mm": 37.38,
+          "net": "EDGE_BL",
+          "dnc": false
+        },
+        {
+          "pin": "J1.5",
+          "label": "G5",
+          "col": 19,
+          "row": 14,
+          "x_mm": 50.24,
+          "y_mm": 37.38,
+          "net": "EDGE_BR",
+          "dnc": false
+        },
+        {
+          "pin": "J1.6",
+          "label": "G6",
+          "col": 18,
+          "row": 14,
+          "x_mm": 47.7,
+          "y_mm": 37.38,
+          "net": "EDGE_ML",
+          "dnc": false
+        },
+        {
+          "pin": "J1.7",
+          "label": "G7",
+          "col": 17,
+          "row": 14,
+          "x_mm": 45.16,
+          "y_mm": 37.38,
+          "net": "EDGE_MR",
+          "dnc": false
+        },
+        {
+          "pin": "J1.8",
+          "label": "G15",
+          "col": 16,
+          "row": 14,
+          "x_mm": 42.62,
+          "y_mm": 37.38,
+          "net": "L_RPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.9",
+          "label": "G16",
+          "col": 15,
+          "row": 14,
+          "x_mm": 40.08,
+          "y_mm": 37.38,
+          "net": "L_LPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.10",
+          "label": "G17",
+          "col": 14,
+          "row": 14,
+          "x_mm": 37.54,
+          "y_mm": 37.38,
+          "net": "R_RPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.11",
+          "label": "G18",
+          "col": 13,
+          "row": 14,
+          "x_mm": 35.0,
+          "y_mm": 37.38,
+          "net": "R_LPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.12",
+          "label": "G8",
+          "col": 12,
+          "row": 14,
+          "x_mm": 32.46,
+          "y_mm": 37.38,
+          "net": "VBAT_SENSE",
+          "dnc": false
+        },
+        {
+          "pin": "J1.13",
+          "label": "G3X",
+          "col": 11,
+          "row": 14,
+          "x_mm": 29.92,
+          "y_mm": 37.38,
+          "net": "NC_RSVD_G3",
+          "dnc": true
+        },
+        {
+          "pin": "J1.14",
+          "label": "G46X",
+          "col": 10,
+          "row": 14,
+          "x_mm": 27.38,
+          "y_mm": 37.38,
+          "net": "NC_RSVD_G46",
+          "dnc": true
+        },
+        {
+          "pin": "J1.15",
+          "label": "G9",
+          "col": 9,
+          "row": 14,
+          "x_mm": 24.84,
+          "y_mm": 37.38,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "J1.16",
+          "label": "G10",
+          "col": 8,
+          "row": 14,
+          "x_mm": 22.3,
+          "y_mm": 37.38,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "J1.17",
+          "label": "G11",
+          "col": 7,
+          "row": 14,
+          "x_mm": 19.76,
+          "y_mm": 37.38,
+          "net": "TOF_XSHUT_0",
+          "dnc": false
+        },
+        {
+          "pin": "J1.18",
+          "label": "G12",
+          "col": 6,
+          "row": 14,
+          "x_mm": 17.22,
+          "y_mm": 37.38,
+          "net": "TOF_XSHUT_1",
+          "dnc": false
+        },
+        {
+          "pin": "J1.19",
+          "label": "G13",
+          "col": 5,
+          "row": 14,
+          "x_mm": 14.68,
+          "y_mm": 37.38,
+          "net": "TOF_XSHUT_2",
+          "dnc": false
+        },
+        {
+          "pin": "J1.20",
+          "label": "G14",
+          "col": 4,
+          "row": 14,
+          "x_mm": 12.14,
+          "y_mm": 37.38,
+          "net": "TOF_XSHUT_3",
+          "dnc": false
+        },
+        {
+          "pin": "J1.21",
+          "label": "5V",
+          "col": 3,
+          "row": 14,
+          "x_mm": 9.6,
+          "y_mm": 37.38,
+          "net": "5V",
+          "dnc": false
+        },
+        {
+          "pin": "J1.22",
+          "label": "GND",
+          "col": 2,
+          "row": 14,
+          "x_mm": 7.06,
+          "y_mm": 37.38,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "J3.1",
+          "label": "GND",
+          "col": 23,
+          "row": 4,
+          "x_mm": 60.4,
+          "y_mm": 11.98,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "J3.2",
+          "label": "G43X",
+          "col": 22,
+          "row": 4,
+          "x_mm": 57.86,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G43",
+          "dnc": true
+        },
+        {
+          "pin": "J3.3",
+          "label": "G44X",
+          "col": 21,
+          "row": 4,
+          "x_mm": 55.32,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G44",
+          "dnc": true
+        },
+        {
+          "pin": "J3.4",
+          "label": "G1",
+          "col": 20,
+          "row": 4,
+          "x_mm": 52.78,
+          "y_mm": 11.98,
+          "net": "EDGE_FL",
+          "dnc": false
+        },
+        {
+          "pin": "J3.5",
+          "label": "G2",
+          "col": 19,
+          "row": 4,
+          "x_mm": 50.24,
+          "y_mm": 11.98,
+          "net": "EDGE_FR",
+          "dnc": false
+        },
+        {
+          "pin": "J3.6",
+          "label": "G42",
+          "col": 18,
+          "row": 4,
+          "x_mm": 47.7,
+          "y_mm": 11.98,
+          "net": "STATUS_LED_GPIO",
+          "dnc": false
+        },
+        {
+          "pin": "J3.7",
+          "label": "G41",
+          "col": 17,
+          "row": 4,
+          "x_mm": 45.16,
+          "y_mm": 11.98,
+          "net": "IR_RX",
+          "dnc": false
+        },
+        {
+          "pin": "J3.8",
+          "label": "G40",
+          "col": 16,
+          "row": 4,
+          "x_mm": 42.62,
+          "y_mm": 11.98,
+          "net": "START_BTN",
+          "dnc": false
+        },
+        {
+          "pin": "J3.9",
+          "label": "G39",
+          "col": 15,
+          "row": 4,
+          "x_mm": 40.08,
+          "y_mm": 11.98,
+          "net": "TOF_XSHUT_4",
+          "dnc": false
+        },
+        {
+          "pin": "J3.10",
+          "label": "G38X",
+          "col": 14,
+          "row": 4,
+          "x_mm": 37.54,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G38",
+          "dnc": true
+        },
+        {
+          "pin": "J3.11",
+          "label": "G37!",
+          "col": 13,
+          "row": 4,
+          "x_mm": 35.0,
+          "y_mm": 11.98,
+          "net": "NC_PSRAM_G37",
+          "dnc": true
+        },
+        {
+          "pin": "J3.12",
+          "label": "G36!",
+          "col": 12,
+          "row": 4,
+          "x_mm": 32.46,
+          "y_mm": 11.98,
+          "net": "NC_PSRAM_G36",
+          "dnc": true
+        },
+        {
+          "pin": "J3.13",
+          "label": "G35!",
+          "col": 11,
+          "row": 4,
+          "x_mm": 29.92,
+          "y_mm": 11.98,
+          "net": "NC_PSRAM_G35",
+          "dnc": true
+        },
+        {
+          "pin": "J3.14",
+          "label": "G0X",
+          "col": 10,
+          "row": 4,
+          "x_mm": 27.38,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G0",
+          "dnc": true
+        },
+        {
+          "pin": "J3.15",
+          "label": "G45X",
+          "col": 9,
+          "row": 4,
+          "x_mm": 24.84,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G45",
+          "dnc": true
+        },
+        {
+          "pin": "J3.16",
+          "label": "G48X",
+          "col": 8,
+          "row": 4,
+          "x_mm": 22.3,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G48",
+          "dnc": true
+        },
+        {
+          "pin": "J3.17",
+          "label": "G47",
+          "col": 7,
+          "row": 4,
+          "x_mm": 19.76,
+          "y_mm": 11.98,
+          "net": "BUZZER_CTRL",
+          "dnc": false
+        },
+        {
+          "pin": "J3.18",
+          "label": "G21",
+          "col": 6,
+          "row": 4,
+          "x_mm": 17.22,
+          "y_mm": 11.98,
+          "net": "MOT_EN_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "J3.19",
+          "label": "G20X",
+          "col": 5,
+          "row": 4,
+          "x_mm": 14.68,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G20",
+          "dnc": true
+        },
+        {
+          "pin": "J3.20",
+          "label": "G19X",
+          "col": 4,
+          "row": 4,
+          "x_mm": 12.14,
+          "y_mm": 11.98,
+          "net": "NC_RSVD_G19",
+          "dnc": true
+        },
+        {
+          "pin": "J3.21",
+          "label": "GND",
+          "col": 3,
+          "row": 4,
+          "x_mm": 9.6,
+          "y_mm": 11.98,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "J3.22",
+          "label": "GND",
+          "col": 2,
+          "row": 4,
+          "x_mm": 7.06,
+          "y_mm": 11.98,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_TOF1",
+      "kind": "JST_XH",
+      "value": "JST-XH-5P",
+      "description": "VL53L0X Front-Left (-26 deg -> 0x31)",
+      "orientation": "H",
+      "bbox_mm": [
+        2.37,
+        2.06,
+        16.83,
+        7.76
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 1,
+          "row": 1,
+          "x_mm": 4.52,
+          "y_mm": 4.36,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 2,
+          "row": 1,
+          "x_mm": 7.06,
+          "y_mm": 4.36,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "SDA",
+          "col": 3,
+          "row": 1,
+          "x_mm": 9.6,
+          "y_mm": 4.36,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "SCL",
+          "col": 4,
+          "row": 1,
+          "x_mm": 12.14,
+          "y_mm": 4.36,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "XSH",
+          "col": 5,
+          "row": 1,
+          "x_mm": 14.68,
+          "y_mm": 4.36,
+          "net": "TOF_XSHUT_1",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_TOF0",
+      "kind": "JST_XH",
+      "value": "JST-XH-5P",
+      "description": "VL53L0X Front (0 deg -> 0x30)",
+      "orientation": "H",
+      "bbox_mm": [
+        20.15,
+        2.06,
+        34.61,
+        7.76
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 8,
+          "row": 1,
+          "x_mm": 22.3,
+          "y_mm": 4.36,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 9,
+          "row": 1,
+          "x_mm": 24.84,
+          "y_mm": 4.36,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "SDA",
+          "col": 10,
+          "row": 1,
+          "x_mm": 27.38,
+          "y_mm": 4.36,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "SCL",
+          "col": 11,
+          "row": 1,
+          "x_mm": 29.92,
+          "y_mm": 4.36,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "XSH",
+          "col": 12,
+          "row": 1,
+          "x_mm": 32.46,
+          "y_mm": 4.36,
+          "net": "TOF_XSHUT_0",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_TOF2",
+      "kind": "JST_XH",
+      "value": "JST-XH-5P",
+      "description": "VL53L0X Front-Right (+26 deg -> 0x32)",
+      "orientation": "H",
+      "bbox_mm": [
+        37.93,
+        2.06,
+        52.39,
+        7.76
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 15,
+          "row": 1,
+          "x_mm": 40.08,
+          "y_mm": 4.36,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 16,
+          "row": 1,
+          "x_mm": 42.62,
+          "y_mm": 4.36,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "SDA",
+          "col": 17,
+          "row": 1,
+          "x_mm": 45.16,
+          "y_mm": 4.36,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "SCL",
+          "col": 18,
+          "row": 1,
+          "x_mm": 47.7,
+          "y_mm": 4.36,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "XSH",
+          "col": 19,
+          "row": 1,
+          "x_mm": 50.24,
+          "y_mm": 4.36,
+          "net": "TOF_XSHUT_2",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_PWR_IN",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "Power Input: +VBAT_PWR (sense), 5.00V LM2596, STAR_GND",
+      "orientation": "H",
+      "bbox_mm": [
+        55.71,
+        2.06,
+        65.09,
+        7.76
+      ],
+      "notes": "Pre-trim LM2596 to 5.00 V DC BEFORE plugging ESP32-S3! 14 AWG power stays off perfboard.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "VB+",
+          "col": 22,
+          "row": 1,
+          "x_mm": 57.86,
+          "y_mm": 4.36,
+          "net": "VBAT_PWR",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "5V",
+          "col": 23,
+          "row": 1,
+          "x_mm": 60.4,
+          "y_mm": 4.36,
+          "net": "5V",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "GND",
+          "col": 24,
+          "row": 1,
+          "x_mm": 62.94,
+          "y_mm": 4.36,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_TOF3",
+      "kind": "JST_XH",
+      "value": "JST-XH-5P",
+      "description": "VL53L0X Side-Left (-65 deg -> 0x33)",
+      "orientation": "V",
+      "bbox_mm": [
+        2.22,
+        42.85,
+        7.92,
+        57.31
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 1,
+          "row": 17,
+          "x_mm": 4.52,
+          "y_mm": 45.0,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 1,
+          "row": 18,
+          "x_mm": 4.52,
+          "y_mm": 47.54,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "SDA",
+          "col": 1,
+          "row": 19,
+          "x_mm": 4.52,
+          "y_mm": 50.08,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "SCL",
+          "col": 1,
+          "row": 20,
+          "x_mm": 4.52,
+          "y_mm": 52.62,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "XSH",
+          "col": 1,
+          "row": 21,
+          "x_mm": 4.52,
+          "y_mm": 55.16,
+          "net": "TOF_XSHUT_3",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_EDGE_FL",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "TCRT5000 Front-Left (3.3 V! -> ADC1_CH0)",
+      "orientation": "V",
+      "bbox_mm": [
+        2.22,
+        58.09,
+        7.92,
+        67.47
+      ],
+      "notes": "CRITICAL: 3.3 V supply ONLY! 5 V DO destroys ESP32-S3 GPIO.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 1,
+          "row": 23,
+          "x_mm": 4.52,
+          "y_mm": 60.24,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 1,
+          "row": 24,
+          "x_mm": 4.52,
+          "y_mm": 62.78,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "AO",
+          "col": 1,
+          "row": 25,
+          "x_mm": 4.52,
+          "y_mm": 65.32,
+          "net": "EDGE_FL",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_EDGE_ML",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "TCRT5000 Mid-Left (3.3 V! -> ADC1_CH5)",
+      "orientation": "V",
+      "bbox_mm": [
+        2.22,
+        68.25,
+        7.92,
+        77.63
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 1,
+          "row": 27,
+          "x_mm": 4.52,
+          "y_mm": 70.4,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 1,
+          "row": 28,
+          "x_mm": 4.52,
+          "y_mm": 72.94,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "AO",
+          "col": 1,
+          "row": 29,
+          "x_mm": 4.52,
+          "y_mm": 75.48,
+          "net": "EDGE_ML",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_TOF4",
+      "kind": "JST_XH",
+      "value": "JST-XH-5P",
+      "description": "VL53L0X Side-Right (+65 deg -> 0x34)",
+      "orientation": "V",
+      "bbox_mm": [
+        62.08,
+        42.85,
+        67.78,
+        57.31
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 25,
+          "row": 17,
+          "x_mm": 65.48,
+          "y_mm": 45.0,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 25,
+          "row": 18,
+          "x_mm": 65.48,
+          "y_mm": 47.54,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "SDA",
+          "col": 25,
+          "row": 19,
+          "x_mm": 65.48,
+          "y_mm": 50.08,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "SCL",
+          "col": 25,
+          "row": 20,
+          "x_mm": 65.48,
+          "y_mm": 52.62,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "XSH",
+          "col": 25,
+          "row": 21,
+          "x_mm": 65.48,
+          "y_mm": 55.16,
+          "net": "TOF_XSHUT_4",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_EDGE_FR",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "TCRT5000 Front-Right (3.3 V! -> ADC1_CH1)",
+      "orientation": "V",
+      "bbox_mm": [
+        62.08,
+        58.09,
+        67.78,
+        67.47
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 25,
+          "row": 23,
+          "x_mm": 65.48,
+          "y_mm": 60.24,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 25,
+          "row": 24,
+          "x_mm": 65.48,
+          "y_mm": 62.78,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "AO",
+          "col": 25,
+          "row": 25,
+          "x_mm": 65.48,
+          "y_mm": 65.32,
+          "net": "EDGE_FR",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_EDGE_MR",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "TCRT5000 Mid-Right (3.3 V! -> ADC1_CH6)",
+      "orientation": "V",
+      "bbox_mm": [
+        62.08,
+        68.25,
+        67.78,
+        77.63
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 25,
+          "row": 27,
+          "x_mm": 65.48,
+          "y_mm": 70.4,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 25,
+          "row": 28,
+          "x_mm": 65.48,
+          "y_mm": 72.94,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "AO",
+          "col": 25,
+          "row": 29,
+          "x_mm": 65.48,
+          "y_mm": 75.48,
+          "net": "EDGE_MR",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "U2",
+      "kind": "DIP_IC",
+      "value": "74HCT244",
+      "description": "Left BTS7960 3.3 V -> 5 V TTL Logic Buffer (DIP-20)",
+      "orientation": "V",
+      "bbox_mm": [
+        13.78,
+        41.21,
+        23.2,
+        66.57
+      ],
+      "notes": "Unused inputs 2A1..2A4 tied to GND. V_IH(min)=2.0 V @ VCC=5 V.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "1OE#",
+          "col": 5,
+          "row": 16,
+          "x_mm": 14.68,
+          "y_mm": 42.46,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "1A1",
+          "col": 5,
+          "row": 17,
+          "x_mm": 14.68,
+          "y_mm": 45.0,
+          "net": "L_RPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "2Y4",
+          "col": 5,
+          "row": 18,
+          "x_mm": 14.68,
+          "y_mm": 47.54,
+          "net": "NC_U2_3",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "1A2",
+          "col": 5,
+          "row": 19,
+          "x_mm": 14.68,
+          "y_mm": 50.08,
+          "net": "L_LPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "2Y3",
+          "col": 5,
+          "row": 20,
+          "x_mm": 14.68,
+          "y_mm": 52.62,
+          "net": "NC_U2_5",
+          "dnc": false
+        },
+        {
+          "pin": "6",
+          "label": "1A3",
+          "col": 5,
+          "row": 21,
+          "x_mm": 14.68,
+          "y_mm": 55.16,
+          "net": "MOT_EN_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "7",
+          "label": "2Y2",
+          "col": 5,
+          "row": 22,
+          "x_mm": 14.68,
+          "y_mm": 57.7,
+          "net": "NC_U2_7",
+          "dnc": false
+        },
+        {
+          "pin": "8",
+          "label": "1A4",
+          "col": 5,
+          "row": 23,
+          "x_mm": 14.68,
+          "y_mm": 60.24,
+          "net": "MOT_EN_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "9",
+          "label": "2Y1",
+          "col": 5,
+          "row": 24,
+          "x_mm": 14.68,
+          "y_mm": 62.78,
+          "net": "NC_U2_9",
+          "dnc": false
+        },
+        {
+          "pin": "10",
+          "label": "GND",
+          "col": 5,
+          "row": 25,
+          "x_mm": 14.68,
+          "y_mm": 65.32,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "11",
+          "label": "2A1",
+          "col": 8,
+          "row": 25,
+          "x_mm": 22.3,
+          "y_mm": 65.32,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "12",
+          "label": "1Y4",
+          "col": 8,
+          "row": 24,
+          "x_mm": 22.3,
+          "y_mm": 62.78,
+          "net": "L_LEN_5V",
+          "dnc": false
+        },
+        {
+          "pin": "13",
+          "label": "2A2",
+          "col": 8,
+          "row": 23,
+          "x_mm": 22.3,
+          "y_mm": 60.24,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "14",
+          "label": "1Y3",
+          "col": 8,
+          "row": 22,
+          "x_mm": 22.3,
+          "y_mm": 57.7,
+          "net": "L_REN_5V",
+          "dnc": false
+        },
+        {
+          "pin": "15",
+          "label": "2A3",
+          "col": 8,
+          "row": 21,
+          "x_mm": 22.3,
+          "y_mm": 55.16,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "16",
+          "label": "1Y2",
+          "col": 8,
+          "row": 20,
+          "x_mm": 22.3,
+          "y_mm": 52.62,
+          "net": "L_LPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "17",
+          "label": "2A4",
+          "col": 8,
+          "row": 19,
+          "x_mm": 22.3,
+          "y_mm": 50.08,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "18",
+          "label": "1Y1",
+          "col": 8,
+          "row": 18,
+          "x_mm": 22.3,
+          "y_mm": 47.54,
+          "net": "L_RPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "19",
+          "label": "2OE#",
+          "col": 8,
+          "row": 17,
+          "x_mm": 22.3,
+          "y_mm": 45.0,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "20",
+          "label": "VCC",
+          "col": 8,
+          "row": 16,
+          "x_mm": 22.3,
+          "y_mm": 42.46,
+          "net": "5V",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "U3",
+      "kind": "DIP_IC",
+      "value": "74HCT244",
+      "description": "Right BTS7960 3.3 V -> 5 V TTL Logic Buffer (DIP-20)",
+      "orientation": "V",
+      "bbox_mm": [
+        29.02,
+        41.21,
+        38.44,
+        66.57
+      ],
+      "notes": "Unused inputs 2A1..2A4 tied to GND. V_IH(min)=2.0 V @ VCC=5 V.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "1OE#",
+          "col": 11,
+          "row": 16,
+          "x_mm": 29.92,
+          "y_mm": 42.46,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "1A1",
+          "col": 11,
+          "row": 17,
+          "x_mm": 29.92,
+          "y_mm": 45.0,
+          "net": "R_RPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "2Y4",
+          "col": 11,
+          "row": 18,
+          "x_mm": 29.92,
+          "y_mm": 47.54,
+          "net": "NC_U3_3",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "1A2",
+          "col": 11,
+          "row": 19,
+          "x_mm": 29.92,
+          "y_mm": 50.08,
+          "net": "R_LPWM_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "2Y3",
+          "col": 11,
+          "row": 20,
+          "x_mm": 29.92,
+          "y_mm": 52.62,
+          "net": "NC_U3_5",
+          "dnc": false
+        },
+        {
+          "pin": "6",
+          "label": "1A3",
+          "col": 11,
+          "row": 21,
+          "x_mm": 29.92,
+          "y_mm": 55.16,
+          "net": "MOT_EN_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "7",
+          "label": "2Y2",
+          "col": 11,
+          "row": 22,
+          "x_mm": 29.92,
+          "y_mm": 57.7,
+          "net": "NC_U3_7",
+          "dnc": false
+        },
+        {
+          "pin": "8",
+          "label": "1A4",
+          "col": 11,
+          "row": 23,
+          "x_mm": 29.92,
+          "y_mm": 60.24,
+          "net": "MOT_EN_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "9",
+          "label": "2Y1",
+          "col": 11,
+          "row": 24,
+          "x_mm": 29.92,
+          "y_mm": 62.78,
+          "net": "NC_U3_9",
+          "dnc": false
+        },
+        {
+          "pin": "10",
+          "label": "GND",
+          "col": 11,
+          "row": 25,
+          "x_mm": 29.92,
+          "y_mm": 65.32,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "11",
+          "label": "2A1",
+          "col": 14,
+          "row": 25,
+          "x_mm": 37.54,
+          "y_mm": 65.32,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "12",
+          "label": "1Y4",
+          "col": 14,
+          "row": 24,
+          "x_mm": 37.54,
+          "y_mm": 62.78,
+          "net": "R_LEN_5V",
+          "dnc": false
+        },
+        {
+          "pin": "13",
+          "label": "2A2",
+          "col": 14,
+          "row": 23,
+          "x_mm": 37.54,
+          "y_mm": 60.24,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "14",
+          "label": "1Y3",
+          "col": 14,
+          "row": 22,
+          "x_mm": 37.54,
+          "y_mm": 57.7,
+          "net": "R_REN_5V",
+          "dnc": false
+        },
+        {
+          "pin": "15",
+          "label": "2A3",
+          "col": 14,
+          "row": 21,
+          "x_mm": 37.54,
+          "y_mm": 55.16,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "16",
+          "label": "1Y2",
+          "col": 14,
+          "row": 20,
+          "x_mm": 37.54,
+          "y_mm": 52.62,
+          "net": "R_LPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "17",
+          "label": "2A4",
+          "col": 14,
+          "row": 19,
+          "x_mm": 37.54,
+          "y_mm": 50.08,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "18",
+          "label": "1Y1",
+          "col": 14,
+          "row": 18,
+          "x_mm": 37.54,
+          "y_mm": 47.54,
+          "net": "R_RPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "19",
+          "label": "2OE#",
+          "col": 14,
+          "row": 17,
+          "x_mm": 37.54,
+          "y_mm": 45.0,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "20",
+          "label": "VCC",
+          "col": 14,
+          "row": 16,
+          "x_mm": 37.54,
+          "y_mm": 42.46,
+          "net": "5V",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "U4",
+      "kind": "DIP_IC",
+      "value": "PCF8574",
+      "description": "I2C 8-bit GPIO Expander (Addr 0x20, 100 kHz max, VDD=3.3 V)",
+      "orientation": "V",
+      "bbox_mm": [
+        44.26,
+        41.21,
+        53.68,
+        61.49
+      ],
+      "notes": "A0=A1=A2=GND -> 7-bit address 0x20. Powered from 3.3 V for I2C safety.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "A0",
+          "col": 17,
+          "row": 16,
+          "x_mm": 45.16,
+          "y_mm": 42.46,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "A1",
+          "col": 17,
+          "row": 17,
+          "x_mm": 45.16,
+          "y_mm": 45.0,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "A2",
+          "col": 17,
+          "row": 18,
+          "x_mm": 45.16,
+          "y_mm": 47.54,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "P0",
+          "col": 17,
+          "row": 19,
+          "x_mm": 45.16,
+          "y_mm": 50.08,
+          "net": "DIP_SW0",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "P1",
+          "col": 17,
+          "row": 20,
+          "x_mm": 45.16,
+          "y_mm": 52.62,
+          "net": "DIP_SW1",
+          "dnc": false
+        },
+        {
+          "pin": "6",
+          "label": "P2",
+          "col": 17,
+          "row": 21,
+          "x_mm": 45.16,
+          "y_mm": 55.16,
+          "net": "DIP_SW2",
+          "dnc": false
+        },
+        {
+          "pin": "7",
+          "label": "P3",
+          "col": 17,
+          "row": 22,
+          "x_mm": 45.16,
+          "y_mm": 57.7,
+          "net": "DIP_SW3",
+          "dnc": false
+        },
+        {
+          "pin": "8",
+          "label": "VSS",
+          "col": 17,
+          "row": 23,
+          "x_mm": 45.16,
+          "y_mm": 60.24,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "9",
+          "label": "P4",
+          "col": 20,
+          "row": 23,
+          "x_mm": 52.78,
+          "y_mm": 60.24,
+          "net": "NC_P4",
+          "dnc": false
+        },
+        {
+          "pin": "10",
+          "label": "P5",
+          "col": 20,
+          "row": 22,
+          "x_mm": 52.78,
+          "y_mm": 57.7,
+          "net": "NC_P5",
+          "dnc": false
+        },
+        {
+          "pin": "11",
+          "label": "P6",
+          "col": 20,
+          "row": 21,
+          "x_mm": 52.78,
+          "y_mm": 55.16,
+          "net": "NC_P6",
+          "dnc": false
+        },
+        {
+          "pin": "12",
+          "label": "P7",
+          "col": 20,
+          "row": 20,
+          "x_mm": 52.78,
+          "y_mm": 52.62,
+          "net": "NC_P7",
+          "dnc": false
+        },
+        {
+          "pin": "13",
+          "label": "INT#",
+          "col": 20,
+          "row": 19,
+          "x_mm": 52.78,
+          "y_mm": 50.08,
+          "net": "NC_PCF_INT",
+          "dnc": false
+        },
+        {
+          "pin": "14",
+          "label": "SCL",
+          "col": 20,
+          "row": 18,
+          "x_mm": 52.78,
+          "y_mm": 47.54,
+          "net": "I2C_SCL",
+          "dnc": false
+        },
+        {
+          "pin": "15",
+          "label": "SDA",
+          "col": 20,
+          "row": 17,
+          "x_mm": 52.78,
+          "y_mm": 45.0,
+          "net": "I2C_SDA",
+          "dnc": false
+        },
+        {
+          "pin": "16",
+          "label": "VDD",
+          "col": 20,
+          "row": 16,
+          "x_mm": 52.78,
+          "y_mm": 42.46,
+          "net": "3V3",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "kind": "CAP",
+      "value": "100nF",
+      "description": "U2 74HCT244 VCC decoupling",
+      "orientation": "H",
+      "bbox_mm": [
+        16.47,
+        69.15,
+        23.05,
+        71.65
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "VCC",
+          "col": 6,
+          "row": 27,
+          "x_mm": 17.22,
+          "y_mm": 70.4,
+          "net": "5V",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 8,
+          "row": 27,
+          "x_mm": 22.3,
+          "y_mm": 70.4,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "kind": "CAP",
+      "value": "100nF",
+      "description": "U3 74HCT244 VCC decoupling",
+      "orientation": "H",
+      "bbox_mm": [
+        31.71,
+        69.15,
+        38.29,
+        71.65
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "VCC",
+          "col": 12,
+          "row": 27,
+          "x_mm": 32.46,
+          "y_mm": 70.4,
+          "net": "5V",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 14,
+          "row": 27,
+          "x_mm": 37.54,
+          "y_mm": 70.4,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "C3",
+      "kind": "CAP",
+      "value": "100nF",
+      "description": "U4 PCF8574 VDD decoupling",
+      "orientation": "H",
+      "bbox_mm": [
+        46.95,
+        64.07,
+        53.53,
+        66.57
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "VDD",
+          "col": 18,
+          "row": 25,
+          "x_mm": 47.7,
+          "y_mm": 65.32,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 20,
+          "row": 25,
+          "x_mm": 52.78,
+          "y_mm": 65.32,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "R_MOT",
+      "kind": "RESISTOR",
+      "value": "10k",
+      "description": "MOT_EN pull-down to GND (motors OFF at boot)",
+      "orientation": "V",
+      "bbox_mm": [
+        23.69,
+        44.25,
+        25.99,
+        55.91
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "EN",
+          "col": 9,
+          "row": 17,
+          "x_mm": 24.84,
+          "y_mm": 45.0,
+          "net": "MOT_EN_3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 9,
+          "row": 21,
+          "x_mm": 24.84,
+          "y_mm": 55.16,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "R_LED",
+      "kind": "RESISTOR",
+      "value": "240R",
+      "description": "STATUS_LED current limiter (GPIO42 -> ~5.4 mA)",
+      "orientation": "V",
+      "bbox_mm": [
+        38.93,
+        44.25,
+        41.23,
+        55.91
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "G42",
+          "col": 15,
+          "row": 17,
+          "x_mm": 40.08,
+          "y_mm": 45.0,
+          "net": "STATUS_LED_GPIO",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "LED+",
+          "col": 15,
+          "row": 21,
+          "x_mm": 40.08,
+          "y_mm": 55.16,
+          "net": "LED_ANODE",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "R_SDA",
+      "kind": "RESISTOR",
+      "value": "4.7k",
+      "description": "I2C_SDA pull-up to 3.3 V (optional if ToF onboard pull-ups suffice)",
+      "orientation": "V",
+      "bbox_mm": [
+        56.71,
+        41.71,
+        59.01,
+        53.37
+      ],
+      "notes": "Check combined parallel pull-up resistance across 5x VL53L0X breakouts before populating.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 22,
+          "row": 16,
+          "x_mm": 57.86,
+          "y_mm": 42.46,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "SDA",
+          "col": 22,
+          "row": 20,
+          "x_mm": 57.86,
+          "y_mm": 52.62,
+          "net": "I2C_SDA",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "R_SCL",
+      "kind": "RESISTOR",
+      "value": "4.7k",
+      "description": "I2C_SCL pull-up to 3.3 V (optional if ToF onboard pull-ups suffice)",
+      "orientation": "V",
+      "bbox_mm": [
+        56.71,
+        54.41,
+        59.01,
+        63.53
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 22,
+          "row": 21,
+          "x_mm": 57.86,
+          "y_mm": 55.16,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "SCL",
+          "col": 22,
+          "row": 24,
+          "x_mm": 57.86,
+          "y_mm": 62.78,
+          "net": "I2C_SCL",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "R_VB1",
+      "kind": "RESISTOR",
+      "value": "100k",
+      "description": "VBAT_SENSE top divider (VBAT_PWR -> VBAT_SENSE)",
+      "orientation": "H",
+      "bbox_mm": [
+        13.93,
+        74.33,
+        23.05,
+        76.63
+      ],
+      "notes": "12.6 V * 22/(100+22) = 2.27 V; 16.8 V -> 3.03 V (both 3.3 V safe).",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "VB+",
+          "col": 5,
+          "row": 29,
+          "x_mm": 14.68,
+          "y_mm": 75.48,
+          "net": "VBAT_PWR",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "ADC",
+          "col": 8,
+          "row": 29,
+          "x_mm": 22.3,
+          "y_mm": 75.48,
+          "net": "VBAT_SENSE",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "R_VB2",
+      "kind": "RESISTOR",
+      "value": "22k",
+      "description": "VBAT_SENSE bottom divider (VBAT_SENSE -> GND)",
+      "orientation": "H",
+      "bbox_mm": [
+        26.63,
+        74.33,
+        35.75,
+        76.63
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "ADC",
+          "col": 10,
+          "row": 29,
+          "x_mm": 27.38,
+          "y_mm": 75.48,
+          "net": "VBAT_SENSE",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 13,
+          "row": 29,
+          "x_mm": 35.0,
+          "y_mm": 75.48,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "BUS_SG",
+      "kind": "BUS",
+      "value": "STAR_GND BUS",
+      "description": "Central low-impedance star-ground solder bridge tying LiPo-, BTS7960 B-, LM2596 IN-, and logic GND",
+      "orientation": "H",
+      "bbox_mm": [
+        11.04,
+        79.46,
+        25.94,
+        81.66
+      ],
+      "notes": "Solder-bridge all 6 pads with heavy tinned copper / 20 AWG bare bus wire.",
+      "pins": [
+        {
+          "pin": "SG.1",
+          "label": "G",
+          "col": 4,
+          "row": 31,
+          "x_mm": 12.14,
+          "y_mm": 80.56,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "SG.2",
+          "label": "G",
+          "col": 5,
+          "row": 31,
+          "x_mm": 14.68,
+          "y_mm": 80.56,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "SG.3",
+          "label": "G",
+          "col": 6,
+          "row": 31,
+          "x_mm": 17.22,
+          "y_mm": 80.56,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "SG.4",
+          "label": "G",
+          "col": 7,
+          "row": 31,
+          "x_mm": 19.76,
+          "y_mm": 80.56,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "SG.5",
+          "label": "G",
+          "col": 8,
+          "row": 31,
+          "x_mm": 22.3,
+          "y_mm": 80.56,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "SG.6",
+          "label": "G",
+          "col": 9,
+          "row": 31,
+          "x_mm": 24.84,
+          "y_mm": 80.56,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_START_CTRL",
+      "kind": "JST_XH",
+      "value": "JST-XH-8P",
+      "description": "Rear Panel Harness: Start Btn, TSOP38238 IR, 4-pos DIP (PCF8574 P0..P3)",
+      "orientation": "H",
+      "bbox_mm": [
+        37.93,
+        73.18,
+        60.01,
+        78.88
+      ],
+      "notes": "DIP active-LOW to GND; BTN active-LOW INPUT_PULLUP; TSOP38238 powered from 3.3 V.",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 15,
+          "row": 29,
+          "x_mm": 40.08,
+          "y_mm": 75.48,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 16,
+          "row": 29,
+          "x_mm": 42.62,
+          "y_mm": 75.48,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "BTN",
+          "col": 17,
+          "row": 29,
+          "x_mm": 45.16,
+          "y_mm": 75.48,
+          "net": "START_BTN",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "IR",
+          "col": 18,
+          "row": 29,
+          "x_mm": 47.7,
+          "y_mm": 75.48,
+          "net": "IR_RX",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "D0",
+          "col": 19,
+          "row": 29,
+          "x_mm": 50.24,
+          "y_mm": 75.48,
+          "net": "DIP_SW0",
+          "dnc": false
+        },
+        {
+          "pin": "6",
+          "label": "D1",
+          "col": 20,
+          "row": 29,
+          "x_mm": 52.78,
+          "y_mm": 75.48,
+          "net": "DIP_SW1",
+          "dnc": false
+        },
+        {
+          "pin": "7",
+          "label": "D2",
+          "col": 21,
+          "row": 29,
+          "x_mm": 55.32,
+          "y_mm": 75.48,
+          "net": "DIP_SW2",
+          "dnc": false
+        },
+        {
+          "pin": "8",
+          "label": "D3",
+          "col": 22,
+          "row": 29,
+          "x_mm": 57.86,
+          "y_mm": 75.48,
+          "net": "DIP_SW3",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_STAT_LED",
+      "kind": "JST_XH",
+      "value": "JST-XH-2P",
+      "description": "External Status LED (via 240 ohm R_LED)",
+      "orientation": "H",
+      "bbox_mm": [
+        53.17,
+        67.0,
+        60.01,
+        72.7
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "A+",
+          "col": 21,
+          "row": 27,
+          "x_mm": 55.32,
+          "y_mm": 70.4,
+          "net": "LED_ANODE",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 22,
+          "row": 27,
+          "x_mm": 57.86,
+          "y_mm": 70.4,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_EDGE_BL",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "TCRT5000 Back-Left (3.3 V! -> ADC1_CH3)",
+      "orientation": "H",
+      "bbox_mm": [
+        2.37,
+        82.24,
+        11.75,
+        87.94
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 1,
+          "row": 33,
+          "x_mm": 4.52,
+          "y_mm": 85.64,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 2,
+          "row": 33,
+          "x_mm": 7.06,
+          "y_mm": 85.64,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "AO",
+          "col": 3,
+          "row": 33,
+          "x_mm": 9.6,
+          "y_mm": 85.64,
+          "net": "EDGE_BL",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_BTS_L",
+      "kind": "JST_XH",
+      "value": "JST-XH-6P",
+      "description": "Left BTS7960 Driver (5 V buffered via U2)",
+      "orientation": "H",
+      "bbox_mm": [
+        12.53,
+        82.24,
+        29.53,
+        87.94
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "5V",
+          "col": 5,
+          "row": 33,
+          "x_mm": 14.68,
+          "y_mm": 85.64,
+          "net": "5V",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 6,
+          "row": 33,
+          "x_mm": 17.22,
+          "y_mm": 85.64,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "RP",
+          "col": 7,
+          "row": 33,
+          "x_mm": 19.76,
+          "y_mm": 85.64,
+          "net": "L_RPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "LP",
+          "col": 8,
+          "row": 33,
+          "x_mm": 22.3,
+          "y_mm": 85.64,
+          "net": "L_LPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "RE",
+          "col": 9,
+          "row": 33,
+          "x_mm": 24.84,
+          "y_mm": 85.64,
+          "net": "L_REN_5V",
+          "dnc": false
+        },
+        {
+          "pin": "6",
+          "label": "LE",
+          "col": 10,
+          "row": 33,
+          "x_mm": 27.38,
+          "y_mm": 85.64,
+          "net": "L_LEN_5V",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_BTS_R",
+      "kind": "JST_XH",
+      "value": "JST-XH-6P",
+      "description": "Right BTS7960 Driver (5 V buffered via U3)",
+      "orientation": "H",
+      "bbox_mm": [
+        30.31,
+        82.24,
+        47.31,
+        87.94
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "5V",
+          "col": 12,
+          "row": 33,
+          "x_mm": 32.46,
+          "y_mm": 85.64,
+          "net": "5V",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 13,
+          "row": 33,
+          "x_mm": 35.0,
+          "y_mm": 85.64,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "RP",
+          "col": 14,
+          "row": 33,
+          "x_mm": 37.54,
+          "y_mm": 85.64,
+          "net": "R_RPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "4",
+          "label": "LP",
+          "col": 15,
+          "row": 33,
+          "x_mm": 40.08,
+          "y_mm": 85.64,
+          "net": "R_LPWM_5V",
+          "dnc": false
+        },
+        {
+          "pin": "5",
+          "label": "RE",
+          "col": 16,
+          "row": 33,
+          "x_mm": 42.62,
+          "y_mm": 85.64,
+          "net": "R_REN_5V",
+          "dnc": false
+        },
+        {
+          "pin": "6",
+          "label": "LE",
+          "col": 17,
+          "row": 33,
+          "x_mm": 45.16,
+          "y_mm": 85.64,
+          "net": "R_LEN_5V",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_EDGE_BR",
+      "kind": "JST_XH",
+      "value": "JST-XH-3P",
+      "description": "TCRT5000 Back-Right (3.3 V! -> ADC1_CH4)",
+      "orientation": "H",
+      "bbox_mm": [
+        48.09,
+        82.24,
+        57.47,
+        87.94
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "3V3",
+          "col": 19,
+          "row": 33,
+          "x_mm": 50.24,
+          "y_mm": 85.64,
+          "net": "3V3",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 20,
+          "row": 33,
+          "x_mm": 52.78,
+          "y_mm": 85.64,
+          "net": "GND",
+          "dnc": false
+        },
+        {
+          "pin": "3",
+          "label": "AO",
+          "col": 21,
+          "row": 33,
+          "x_mm": 55.32,
+          "y_mm": 85.64,
+          "net": "EDGE_BR",
+          "dnc": false
+        }
+      ]
+    },
+    {
+      "ref": "J_BUZZER",
+      "kind": "JST_XH",
+      "value": "JST-XH-2P",
+      "description": "Active Piezo Buzzer (3.3 V <= 20 mA or NPN low-side)",
+      "orientation": "H",
+      "bbox_mm": [
+        58.25,
+        82.24,
+        65.09,
+        87.94
+      ],
+      "notes": "",
+      "pins": [
+        {
+          "pin": "1",
+          "label": "BZ",
+          "col": 23,
+          "row": 33,
+          "x_mm": 60.4,
+          "y_mm": 85.64,
+          "net": "BUZZER_CTRL",
+          "dnc": false
+        },
+        {
+          "pin": "2",
+          "label": "GND",
+          "col": 24,
+          "row": 33,
+          "x_mm": 62.94,
+          "y_mm": 85.64,
+          "net": "GND",
+          "dnc": false
+        }
+      ]
+    }
+  ],
+  "nets": {
+    "3V3": [
+      {
+        "ref": "U1",
+        "pin": "J1.1",
+        "label": "3V3",
+        "col": 23,
+        "row": 14
+      },
+      {
+        "ref": "U1",
+        "pin": "J1.2",
+        "label": "3V3",
+        "col": 22,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF1",
+        "pin": "1",
+        "label": "3V3",
+        "col": 1,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF0",
+        "pin": "1",
+        "label": "3V3",
+        "col": 8,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF2",
+        "pin": "1",
+        "label": "3V3",
+        "col": 15,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF3",
+        "pin": "1",
+        "label": "3V3",
+        "col": 1,
+        "row": 17
+      },
+      {
+        "ref": "J_EDGE_FL",
+        "pin": "1",
+        "label": "3V3",
+        "col": 1,
+        "row": 23
+      },
+      {
+        "ref": "J_EDGE_ML",
+        "pin": "1",
+        "label": "3V3",
+        "col": 1,
+        "row": 27
+      },
+      {
+        "ref": "J_TOF4",
+        "pin": "1",
+        "label": "3V3",
+        "col": 25,
+        "row": 17
+      },
+      {
+        "ref": "J_EDGE_FR",
+        "pin": "1",
+        "label": "3V3",
+        "col": 25,
+        "row": 23
+      },
+      {
+        "ref": "J_EDGE_MR",
+        "pin": "1",
+        "label": "3V3",
+        "col": 25,
+        "row": 27
+      },
+      {
+        "ref": "U4",
+        "pin": "16",
+        "label": "VDD",
+        "col": 20,
+        "row": 16
+      },
+      {
+        "ref": "C3",
+        "pin": "1",
+        "label": "VDD",
+        "col": 18,
+        "row": 25
+      },
+      {
+        "ref": "R_SDA",
+        "pin": "1",
+        "label": "3V3",
+        "col": 22,
+        "row": 16
+      },
+      {
+        "ref": "R_SCL",
+        "pin": "1",
+        "label": "3V3",
+        "col": 22,
+        "row": 21
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "1",
+        "label": "3V3",
+        "col": 15,
+        "row": 29
+      },
+      {
+        "ref": "J_EDGE_BL",
+        "pin": "1",
+        "label": "3V3",
+        "col": 1,
+        "row": 33
+      },
+      {
+        "ref": "J_EDGE_BR",
+        "pin": "1",
+        "label": "3V3",
+        "col": 19,
+        "row": 33
+      }
+    ],
+    "5V": [
+      {
+        "ref": "U1",
+        "pin": "J1.21",
+        "label": "5V",
+        "col": 3,
+        "row": 14
+      },
+      {
+        "ref": "J_PWR_IN",
+        "pin": "2",
+        "label": "5V",
+        "col": 23,
+        "row": 1
+      },
+      {
+        "ref": "U2",
+        "pin": "20",
+        "label": "VCC",
+        "col": 8,
+        "row": 16
+      },
+      {
+        "ref": "U3",
+        "pin": "20",
+        "label": "VCC",
+        "col": 14,
+        "row": 16
+      },
+      {
+        "ref": "C1",
+        "pin": "1",
+        "label": "VCC",
+        "col": 6,
+        "row": 27
+      },
+      {
+        "ref": "C2",
+        "pin": "1",
+        "label": "VCC",
+        "col": 12,
+        "row": 27
+      },
+      {
+        "ref": "J_BTS_L",
+        "pin": "1",
+        "label": "5V",
+        "col": 5,
+        "row": 33
+      },
+      {
+        "ref": "J_BTS_R",
+        "pin": "1",
+        "label": "5V",
+        "col": 12,
+        "row": 33
+      }
+    ],
+    "BUZZER_CTRL": [
+      {
+        "ref": "U1",
+        "pin": "J3.17",
+        "label": "G47",
+        "col": 7,
+        "row": 4
+      },
+      {
+        "ref": "J_BUZZER",
+        "pin": "1",
+        "label": "BZ",
+        "col": 23,
+        "row": 33
+      }
+    ],
+    "DIP_SW0": [
+      {
+        "ref": "U4",
+        "pin": "4",
+        "label": "P0",
+        "col": 17,
+        "row": 19
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "5",
+        "label": "D0",
+        "col": 19,
+        "row": 29
+      }
+    ],
+    "DIP_SW1": [
+      {
+        "ref": "U4",
+        "pin": "5",
+        "label": "P1",
+        "col": 17,
+        "row": 20
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "6",
+        "label": "D1",
+        "col": 20,
+        "row": 29
+      }
+    ],
+    "DIP_SW2": [
+      {
+        "ref": "U4",
+        "pin": "6",
+        "label": "P2",
+        "col": 17,
+        "row": 21
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "7",
+        "label": "D2",
+        "col": 21,
+        "row": 29
+      }
+    ],
+    "DIP_SW3": [
+      {
+        "ref": "U4",
+        "pin": "7",
+        "label": "P3",
+        "col": 17,
+        "row": 22
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "8",
+        "label": "D3",
+        "col": 22,
+        "row": 29
+      }
+    ],
+    "EDGE_BL": [
+      {
+        "ref": "U1",
+        "pin": "J1.4",
+        "label": "G4",
+        "col": 20,
+        "row": 14
+      },
+      {
+        "ref": "J_EDGE_BL",
+        "pin": "3",
+        "label": "AO",
+        "col": 3,
+        "row": 33
+      }
+    ],
+    "EDGE_BR": [
+      {
+        "ref": "U1",
+        "pin": "J1.5",
+        "label": "G5",
+        "col": 19,
+        "row": 14
+      },
+      {
+        "ref": "J_EDGE_BR",
+        "pin": "3",
+        "label": "AO",
+        "col": 21,
+        "row": 33
+      }
+    ],
+    "EDGE_FL": [
+      {
+        "ref": "U1",
+        "pin": "J3.4",
+        "label": "G1",
+        "col": 20,
+        "row": 4
+      },
+      {
+        "ref": "J_EDGE_FL",
+        "pin": "3",
+        "label": "AO",
+        "col": 1,
+        "row": 25
+      }
+    ],
+    "EDGE_FR": [
+      {
+        "ref": "U1",
+        "pin": "J3.5",
+        "label": "G2",
+        "col": 19,
+        "row": 4
+      },
+      {
+        "ref": "J_EDGE_FR",
+        "pin": "3",
+        "label": "AO",
+        "col": 25,
+        "row": 25
+      }
+    ],
+    "EDGE_ML": [
+      {
+        "ref": "U1",
+        "pin": "J1.6",
+        "label": "G6",
+        "col": 18,
+        "row": 14
+      },
+      {
+        "ref": "J_EDGE_ML",
+        "pin": "3",
+        "label": "AO",
+        "col": 1,
+        "row": 29
+      }
+    ],
+    "EDGE_MR": [
+      {
+        "ref": "U1",
+        "pin": "J1.7",
+        "label": "G7",
+        "col": 17,
+        "row": 14
+      },
+      {
+        "ref": "J_EDGE_MR",
+        "pin": "3",
+        "label": "AO",
+        "col": 25,
+        "row": 29
+      }
+    ],
+    "GND": [
+      {
+        "ref": "U1",
+        "pin": "J1.22",
+        "label": "GND",
+        "col": 2,
+        "row": 14
+      },
+      {
+        "ref": "U1",
+        "pin": "J3.1",
+        "label": "GND",
+        "col": 23,
+        "row": 4
+      },
+      {
+        "ref": "U1",
+        "pin": "J3.21",
+        "label": "GND",
+        "col": 3,
+        "row": 4
+      },
+      {
+        "ref": "U1",
+        "pin": "J3.22",
+        "label": "GND",
+        "col": 2,
+        "row": 4
+      },
+      {
+        "ref": "J_TOF1",
+        "pin": "2",
+        "label": "GND",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF0",
+        "pin": "2",
+        "label": "GND",
+        "col": 9,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF2",
+        "pin": "2",
+        "label": "GND",
+        "col": 16,
+        "row": 1
+      },
+      {
+        "ref": "J_PWR_IN",
+        "pin": "3",
+        "label": "GND",
+        "col": 24,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF3",
+        "pin": "2",
+        "label": "GND",
+        "col": 1,
+        "row": 18
+      },
+      {
+        "ref": "J_EDGE_FL",
+        "pin": "2",
+        "label": "GND",
+        "col": 1,
+        "row": 24
+      },
+      {
+        "ref": "J_EDGE_ML",
+        "pin": "2",
+        "label": "GND",
+        "col": 1,
+        "row": 28
+      },
+      {
+        "ref": "J_TOF4",
+        "pin": "2",
+        "label": "GND",
+        "col": 25,
+        "row": 18
+      },
+      {
+        "ref": "J_EDGE_FR",
+        "pin": "2",
+        "label": "GND",
+        "col": 25,
+        "row": 24
+      },
+      {
+        "ref": "J_EDGE_MR",
+        "pin": "2",
+        "label": "GND",
+        "col": 25,
+        "row": 28
+      },
+      {
+        "ref": "U2",
+        "pin": "1",
+        "label": "1OE#",
+        "col": 5,
+        "row": 16
+      },
+      {
+        "ref": "U2",
+        "pin": "10",
+        "label": "GND",
+        "col": 5,
+        "row": 25
+      },
+      {
+        "ref": "U2",
+        "pin": "11",
+        "label": "2A1",
+        "col": 8,
+        "row": 25
+      },
+      {
+        "ref": "U2",
+        "pin": "13",
+        "label": "2A2",
+        "col": 8,
+        "row": 23
+      },
+      {
+        "ref": "U2",
+        "pin": "15",
+        "label": "2A3",
+        "col": 8,
+        "row": 21
+      },
+      {
+        "ref": "U2",
+        "pin": "17",
+        "label": "2A4",
+        "col": 8,
+        "row": 19
+      },
+      {
+        "ref": "U2",
+        "pin": "19",
+        "label": "2OE#",
+        "col": 8,
+        "row": 17
+      },
+      {
+        "ref": "U3",
+        "pin": "1",
+        "label": "1OE#",
+        "col": 11,
+        "row": 16
+      },
+      {
+        "ref": "U3",
+        "pin": "10",
+        "label": "GND",
+        "col": 11,
+        "row": 25
+      },
+      {
+        "ref": "U3",
+        "pin": "11",
+        "label": "2A1",
+        "col": 14,
+        "row": 25
+      },
+      {
+        "ref": "U3",
+        "pin": "13",
+        "label": "2A2",
+        "col": 14,
+        "row": 23
+      },
+      {
+        "ref": "U3",
+        "pin": "15",
+        "label": "2A3",
+        "col": 14,
+        "row": 21
+      },
+      {
+        "ref": "U3",
+        "pin": "17",
+        "label": "2A4",
+        "col": 14,
+        "row": 19
+      },
+      {
+        "ref": "U3",
+        "pin": "19",
+        "label": "2OE#",
+        "col": 14,
+        "row": 17
+      },
+      {
+        "ref": "U4",
+        "pin": "1",
+        "label": "A0",
+        "col": 17,
+        "row": 16
+      },
+      {
+        "ref": "U4",
+        "pin": "2",
+        "label": "A1",
+        "col": 17,
+        "row": 17
+      },
+      {
+        "ref": "U4",
+        "pin": "3",
+        "label": "A2",
+        "col": 17,
+        "row": 18
+      },
+      {
+        "ref": "U4",
+        "pin": "8",
+        "label": "VSS",
+        "col": 17,
+        "row": 23
+      },
+      {
+        "ref": "C1",
+        "pin": "2",
+        "label": "GND",
+        "col": 8,
+        "row": 27
+      },
+      {
+        "ref": "C2",
+        "pin": "2",
+        "label": "GND",
+        "col": 14,
+        "row": 27
+      },
+      {
+        "ref": "C3",
+        "pin": "2",
+        "label": "GND",
+        "col": 20,
+        "row": 25
+      },
+      {
+        "ref": "R_MOT",
+        "pin": "2",
+        "label": "GND",
+        "col": 9,
+        "row": 21
+      },
+      {
+        "ref": "R_VB2",
+        "pin": "2",
+        "label": "GND",
+        "col": 13,
+        "row": 29
+      },
+      {
+        "ref": "BUS_SG",
+        "pin": "SG.1",
+        "label": "G",
+        "col": 4,
+        "row": 31
+      },
+      {
+        "ref": "BUS_SG",
+        "pin": "SG.2",
+        "label": "G",
+        "col": 5,
+        "row": 31
+      },
+      {
+        "ref": "BUS_SG",
+        "pin": "SG.3",
+        "label": "G",
+        "col": 6,
+        "row": 31
+      },
+      {
+        "ref": "BUS_SG",
+        "pin": "SG.4",
+        "label": "G",
+        "col": 7,
+        "row": 31
+      },
+      {
+        "ref": "BUS_SG",
+        "pin": "SG.5",
+        "label": "G",
+        "col": 8,
+        "row": 31
+      },
+      {
+        "ref": "BUS_SG",
+        "pin": "SG.6",
+        "label": "G",
+        "col": 9,
+        "row": 31
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "2",
+        "label": "GND",
+        "col": 16,
+        "row": 29
+      },
+      {
+        "ref": "J_STAT_LED",
+        "pin": "2",
+        "label": "GND",
+        "col": 22,
+        "row": 27
+      },
+      {
+        "ref": "J_EDGE_BL",
+        "pin": "2",
+        "label": "GND",
+        "col": 2,
+        "row": 33
+      },
+      {
+        "ref": "J_BTS_L",
+        "pin": "2",
+        "label": "GND",
+        "col": 6,
+        "row": 33
+      },
+      {
+        "ref": "J_BTS_R",
+        "pin": "2",
+        "label": "GND",
+        "col": 13,
+        "row": 33
+      },
+      {
+        "ref": "J_EDGE_BR",
+        "pin": "2",
+        "label": "GND",
+        "col": 20,
+        "row": 33
+      },
+      {
+        "ref": "J_BUZZER",
+        "pin": "2",
+        "label": "GND",
+        "col": 24,
+        "row": 33
+      }
+    ],
+    "I2C_SCL": [
+      {
+        "ref": "U1",
+        "pin": "J1.16",
+        "label": "G10",
+        "col": 8,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF1",
+        "pin": "4",
+        "label": "SCL",
+        "col": 4,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF0",
+        "pin": "4",
+        "label": "SCL",
+        "col": 11,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF2",
+        "pin": "4",
+        "label": "SCL",
+        "col": 18,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF3",
+        "pin": "4",
+        "label": "SCL",
+        "col": 1,
+        "row": 20
+      },
+      {
+        "ref": "J_TOF4",
+        "pin": "4",
+        "label": "SCL",
+        "col": 25,
+        "row": 20
+      },
+      {
+        "ref": "U4",
+        "pin": "14",
+        "label": "SCL",
+        "col": 20,
+        "row": 18
+      },
+      {
+        "ref": "R_SCL",
+        "pin": "2",
+        "label": "SCL",
+        "col": 22,
+        "row": 24
+      }
+    ],
+    "I2C_SDA": [
+      {
+        "ref": "U1",
+        "pin": "J1.15",
+        "label": "G9",
+        "col": 9,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF1",
+        "pin": "3",
+        "label": "SDA",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF0",
+        "pin": "3",
+        "label": "SDA",
+        "col": 10,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF2",
+        "pin": "3",
+        "label": "SDA",
+        "col": 17,
+        "row": 1
+      },
+      {
+        "ref": "J_TOF3",
+        "pin": "3",
+        "label": "SDA",
+        "col": 1,
+        "row": 19
+      },
+      {
+        "ref": "J_TOF4",
+        "pin": "3",
+        "label": "SDA",
+        "col": 25,
+        "row": 19
+      },
+      {
+        "ref": "U4",
+        "pin": "15",
+        "label": "SDA",
+        "col": 20,
+        "row": 17
+      },
+      {
+        "ref": "R_SDA",
+        "pin": "2",
+        "label": "SDA",
+        "col": 22,
+        "row": 20
+      }
+    ],
+    "IR_RX": [
+      {
+        "ref": "U1",
+        "pin": "J3.7",
+        "label": "G41",
+        "col": 17,
+        "row": 4
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "4",
+        "label": "IR",
+        "col": 18,
+        "row": 29
+      }
+    ],
+    "LED_ANODE": [
+      {
+        "ref": "R_LED",
+        "pin": "2",
+        "label": "LED+",
+        "col": 15,
+        "row": 21
+      },
+      {
+        "ref": "J_STAT_LED",
+        "pin": "1",
+        "label": "A+",
+        "col": 21,
+        "row": 27
+      }
+    ],
+    "L_LEN_5V": [
+      {
+        "ref": "U2",
+        "pin": "12",
+        "label": "1Y4",
+        "col": 8,
+        "row": 24
+      },
+      {
+        "ref": "J_BTS_L",
+        "pin": "6",
+        "label": "LE",
+        "col": 10,
+        "row": 33
+      }
+    ],
+    "L_LPWM_3V3": [
+      {
+        "ref": "U1",
+        "pin": "J1.9",
+        "label": "G16",
+        "col": 15,
+        "row": 14
+      },
+      {
+        "ref": "U2",
+        "pin": "4",
+        "label": "1A2",
+        "col": 5,
+        "row": 19
+      }
+    ],
+    "L_LPWM_5V": [
+      {
+        "ref": "U2",
+        "pin": "16",
+        "label": "1Y2",
+        "col": 8,
+        "row": 20
+      },
+      {
+        "ref": "J_BTS_L",
+        "pin": "4",
+        "label": "LP",
+        "col": 8,
+        "row": 33
+      }
+    ],
+    "L_REN_5V": [
+      {
+        "ref": "U2",
+        "pin": "14",
+        "label": "1Y3",
+        "col": 8,
+        "row": 22
+      },
+      {
+        "ref": "J_BTS_L",
+        "pin": "5",
+        "label": "RE",
+        "col": 9,
+        "row": 33
+      }
+    ],
+    "L_RPWM_3V3": [
+      {
+        "ref": "U1",
+        "pin": "J1.8",
+        "label": "G15",
+        "col": 16,
+        "row": 14
+      },
+      {
+        "ref": "U2",
+        "pin": "2",
+        "label": "1A1",
+        "col": 5,
+        "row": 17
+      }
+    ],
+    "L_RPWM_5V": [
+      {
+        "ref": "U2",
+        "pin": "18",
+        "label": "1Y1",
+        "col": 8,
+        "row": 18
+      },
+      {
+        "ref": "J_BTS_L",
+        "pin": "3",
+        "label": "RP",
+        "col": 7,
+        "row": 33
+      }
+    ],
+    "MOT_EN_3V3": [
+      {
+        "ref": "U1",
+        "pin": "J3.18",
+        "label": "G21",
+        "col": 6,
+        "row": 4
+      },
+      {
+        "ref": "U2",
+        "pin": "6",
+        "label": "1A3",
+        "col": 5,
+        "row": 21
+      },
+      {
+        "ref": "U2",
+        "pin": "8",
+        "label": "1A4",
+        "col": 5,
+        "row": 23
+      },
+      {
+        "ref": "U3",
+        "pin": "6",
+        "label": "1A3",
+        "col": 11,
+        "row": 21
+      },
+      {
+        "ref": "U3",
+        "pin": "8",
+        "label": "1A4",
+        "col": 11,
+        "row": 23
+      },
+      {
+        "ref": "R_MOT",
+        "pin": "1",
+        "label": "EN",
+        "col": 9,
+        "row": 17
+      }
+    ],
+    "R_LEN_5V": [
+      {
+        "ref": "U3",
+        "pin": "12",
+        "label": "1Y4",
+        "col": 14,
+        "row": 24
+      },
+      {
+        "ref": "J_BTS_R",
+        "pin": "6",
+        "label": "LE",
+        "col": 17,
+        "row": 33
+      }
+    ],
+    "R_LPWM_3V3": [
+      {
+        "ref": "U1",
+        "pin": "J1.11",
+        "label": "G18",
+        "col": 13,
+        "row": 14
+      },
+      {
+        "ref": "U3",
+        "pin": "4",
+        "label": "1A2",
+        "col": 11,
+        "row": 19
+      }
+    ],
+    "R_LPWM_5V": [
+      {
+        "ref": "U3",
+        "pin": "16",
+        "label": "1Y2",
+        "col": 14,
+        "row": 20
+      },
+      {
+        "ref": "J_BTS_R",
+        "pin": "4",
+        "label": "LP",
+        "col": 15,
+        "row": 33
+      }
+    ],
+    "R_REN_5V": [
+      {
+        "ref": "U3",
+        "pin": "14",
+        "label": "1Y3",
+        "col": 14,
+        "row": 22
+      },
+      {
+        "ref": "J_BTS_R",
+        "pin": "5",
+        "label": "RE",
+        "col": 16,
+        "row": 33
+      }
+    ],
+    "R_RPWM_3V3": [
+      {
+        "ref": "U1",
+        "pin": "J1.10",
+        "label": "G17",
+        "col": 14,
+        "row": 14
+      },
+      {
+        "ref": "U3",
+        "pin": "2",
+        "label": "1A1",
+        "col": 11,
+        "row": 17
+      }
+    ],
+    "R_RPWM_5V": [
+      {
+        "ref": "U3",
+        "pin": "18",
+        "label": "1Y1",
+        "col": 14,
+        "row": 18
+      },
+      {
+        "ref": "J_BTS_R",
+        "pin": "3",
+        "label": "RP",
+        "col": 14,
+        "row": 33
+      }
+    ],
+    "START_BTN": [
+      {
+        "ref": "U1",
+        "pin": "J3.8",
+        "label": "G40",
+        "col": 16,
+        "row": 4
+      },
+      {
+        "ref": "J_START_CTRL",
+        "pin": "3",
+        "label": "BTN",
+        "col": 17,
+        "row": 29
+      }
+    ],
+    "STATUS_LED_GPIO": [
+      {
+        "ref": "U1",
+        "pin": "J3.6",
+        "label": "G42",
+        "col": 18,
+        "row": 4
+      },
+      {
+        "ref": "R_LED",
+        "pin": "1",
+        "label": "G42",
+        "col": 15,
+        "row": 17
+      }
+    ],
+    "TOF_XSHUT_0": [
+      {
+        "ref": "U1",
+        "pin": "J1.17",
+        "label": "G11",
+        "col": 7,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF0",
+        "pin": "5",
+        "label": "XSH",
+        "col": 12,
+        "row": 1
+      }
+    ],
+    "TOF_XSHUT_1": [
+      {
+        "ref": "U1",
+        "pin": "J1.18",
+        "label": "G12",
+        "col": 6,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF1",
+        "pin": "5",
+        "label": "XSH",
+        "col": 5,
+        "row": 1
+      }
+    ],
+    "TOF_XSHUT_2": [
+      {
+        "ref": "U1",
+        "pin": "J1.19",
+        "label": "G13",
+        "col": 5,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF2",
+        "pin": "5",
+        "label": "XSH",
+        "col": 19,
+        "row": 1
+      }
+    ],
+    "TOF_XSHUT_3": [
+      {
+        "ref": "U1",
+        "pin": "J1.20",
+        "label": "G14",
+        "col": 4,
+        "row": 14
+      },
+      {
+        "ref": "J_TOF3",
+        "pin": "5",
+        "label": "XSH",
+        "col": 1,
+        "row": 21
+      }
+    ],
+    "TOF_XSHUT_4": [
+      {
+        "ref": "U1",
+        "pin": "J3.9",
+        "label": "G39",
+        "col": 15,
+        "row": 4
+      },
+      {
+        "ref": "J_TOF4",
+        "pin": "5",
+        "label": "XSH",
+        "col": 25,
+        "row": 21
+      }
+    ],
+    "VBAT_PWR": [
+      {
+        "ref": "J_PWR_IN",
+        "pin": "1",
+        "label": "VB+",
+        "col": 22,
+        "row": 1
+      },
+      {
+        "ref": "R_VB1",
+        "pin": "1",
+        "label": "VB+",
+        "col": 5,
+        "row": 29
+      }
+    ],
+    "VBAT_SENSE": [
+      {
+        "ref": "U1",
+        "pin": "J1.12",
+        "label": "G8",
+        "col": 12,
+        "row": 14
+      },
+      {
+        "ref": "R_VB1",
+        "pin": "2",
+        "label": "ADC",
+        "col": 8,
+        "row": 29
+      },
+      {
+        "ref": "R_VB2",
+        "pin": "1",
+        "label": "ADC",
+        "col": 10,
+        "row": 29
+      }
+    ]
+  }
+}
