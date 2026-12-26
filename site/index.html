@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autonomous Sumo — Yantra X: Autonomous Akhada</title>
+  <meta name="description" content="Public engineering portal and interactive 2D Dohyo simulator for the Yantra X Autonomous Akhada 1.5 kg sumo robot (KEC).">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='%230f1216' stroke='%232a3340' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='37' fill='%23161b22' stroke='%23e6edf3' stroke-width='4'/%3E%3Cpath d='M50 38L66 64H34Z' fill='%23e6edf3'/%3E%3Cpath d='M50 40L27 22M50 40L39 16M50 40L50 13M50 40L61 16M50 40L73 22' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' opacity='0.88'/%3E%3Ccircle cx='50' cy='76' r='3' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("akhada-portal-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (err) {
+        // Storage unavailable; keep default dark theme.
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-canvas: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-code: #0f1216;
+      --text-primary: #0f1216;
+      --text-secondary: #3f4854;
+      --text-muted: #55606e;
+      --text-code: #e6edf3;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-soft: #e0f2fe;
+      --on-accent: #ffffff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --hero-tint: rgba(3, 105, 161, 0.06);
+      --shadow-sm: 0 1px 2px rgba(15, 18, 22, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 18, 22, 0.06);
+      --radius: 20px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #0f1216;
+      --bg-surface: #161b22;
+      --bg-subtle: #1d242e;
+      --bg-code: #0b0e12;
+      --text-primary: #e6edf3;
+      --text-secondary: #b9c4d0;
+      --text-muted: #8b98a8;
+      --text-code: #e6edf3;
+      --border-subtle: #2a3340;
+      --border-strong: #3d4858;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --on-accent: #0b0e12;
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --hero-tint: rgba(56, 189, 248, 0.09);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 20px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      font-size: 1rem;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-mark-wrap {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .brand-mark-img {
+      width: 36px;
+      height: 36px;
+      display: block;
+    }
+
+    .brand-mark-fallback {
+      width: 36px;
+      height: 36px;
+      display: none;
+    }
+
+    .brand-mark-wrap.use-fallback .brand-mark-img {
+      display: none;
+    }
+
+    .brand-mark-wrap.use-fallback .brand-mark-fallback {
+      display: block;
+    }
+
+    .brand-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .topbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--text-muted);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 0 16px;
+      font-size: 0.85rem;
+    }
+
+    .hero {
+      padding: 48px 0 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.65fr);
+      gap: 32px;
+      align-items: center;
+      background: radial-gradient(closest-side at 82% 22%, var(--hero-tint), transparent) no-repeat;
+    }
+
+    @media (max-width: 780px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 36px 0 28px;
+      }
+      .hero-emblem {
+        order: -1;
+        justify-self: start;
+      }
+    }
+
+    .hero-content {
+      display: grid;
+      gap: 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.1rem, 4.8vw, 3.35rem);
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+
+    .hero-copy {
+      margin: 0;
+      max-width: 60ch;
+      font-size: 1.03rem;
+      color: var(--text-secondary);
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .hero-emblem {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 196px;
+      height: 196px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    .hero-emblem img,
+    .hero-emblem svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .section-block {
+      margin-top: 28px;
+    }
+
+    .section-heading {
+      margin: 0 0 14px;
+      font-size: 1.35rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .card-header p {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      max-width: 60ch;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .pill-badge.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .pill-badge.amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .spec-item {
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: grid;
+      gap: 4px;
+    }
+
+    .spec-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .spec-value {
+      font-family: var(--font-mono);
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .spec-note {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .dual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .limits-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .limits-table th,
+    .limits-table td {
+      text-align: left;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    .limits-table tr:last-child th,
+    .limits-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .limits-table th {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      width: 34%;
+      padding-right: 12px;
+    }
+
+    .limits-table td {
+      color: var(--text-primary);
+    }
+
+    .feature-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+    }
+
+    .feature-dot {
+      width: 8px;
+      height: 8px;
+      margin-top: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .feature-dot.ok { background: var(--ok); }
+    .feature-dot.amber { background: var(--amber); }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .cta-banner {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .cta-banner p {
+      margin: 4px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      max-width: 58ch;
+    }
+
+    .footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .footer a:hover {
+      color: var(--accent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Autonomous Sumo home">
+        <span class="brand-mark-wrap" id="nav-brand-wrap">
+          <img
+            class="brand-mark-img"
+            src="./assets/brand/akhada-mark-dark-animated.svg"
+            alt=""
+            width="36"
+            height="36"
+            onerror="document.getElementById('nav-brand-wrap').classList.add('use-fallback')"
+          >
+          <svg class="brand-mark-fallback" viewBox="0 0 100 100" aria-hidden="true">
+            <rect x="2" y="2" width="96" height="96" rx="22" fill="#0f1216" stroke="#2a3340" stroke-width="3" />
+            <circle cx="50" cy="50" r="37" fill="#161b22" stroke="#e6edf3" stroke-width="4" />
+            <path d="M50 38L66 64H34Z" fill="#e6edf3" />
+            <path d="M50 40L27 22M50 40L39 16M50 40L50 13M50 40L61 16M50 40L73 22" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" opacity="0.9" />
+            <circle cx="50" cy="76" r="3" fill="#f59e0b" />
+          </svg>
+        </span>
+        <span>
+          Autonomous Sumo
+          <span class="brand-sub">Yantra X · Akhada</span>
+        </span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="Primary actions">
+        <a class="btn btn-sm" href="./sim/akhada-sim.html">Simulator</a>
+        <button
+          type="button"
+          class="btn btn-sm"
+          id="theme-toggle"
+          aria-label="Toggle color theme"
+          aria-pressed="true"
+        >
+          Light mode
+        </button>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-content">
+          <div class="eyebrow">Electronics Project Club × Robotics Club · KEC</div>
+          <h1 id="hero-title">Autonomous Sumo for Yantra X Akhada.</h1>
+          <p class="hero-copy">
+            A 1.5 kg, 25×25×25 cm fully autonomous 1v1 sumo robot built around an
+            ESP32-S3 controller with compile-time radio stripping, a five-beam
+            VL53L0X ToF fan, and a hybrid galvanized-iron and PETG chassis.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="./sim/akhada-sim.html">
+              Launch 2D Dohyo Simulator
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </a>
+            <a class="btn" href="#baseline">Verified Baseline</a>
+          </div>
+        </div>
+
+        <div class="hero-emblem" aria-hidden="true">
+          <div class="brand-mark-wrap" id="hero-brand-wrap" style="width:100%;height:100%;border-radius:14px;">
+            <img
+              class="brand-mark-img"
+              src="./assets/brand/akhada-mark-dark-animated.svg"
+              alt=""
+              width="156"
+              height="156"
+              style="width:100%;height:100%;"
+              onerror="document.getElementById('hero-brand-wrap').classList.add('use-fallback')"
+            >
+            <svg class="brand-mark-fallback" viewBox="0 0 100 100" style="width:100%;height:100%;">
+              <rect x="2" y="2" width="96" height="96" rx="22" fill="#0f1216" stroke="#2a3340" stroke-width="3" />
+              <circle cx="50" cy="50" r="37" fill="#161b22" stroke="#e6edf3" stroke-width="4" />
+              <path d="M50 38L66 64H34Z" fill="#e6edf3" />
+              <path d="M50 40L27 22M50 40L39 16M50 40L50 13M50 40L61 16M50 40L73 22" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" opacity="0.9" />
+              <circle cx="50" cy="76" r="3" fill="#f59e0b" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block" id="baseline" aria-labelledby="baseline-title">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="baseline-title">Verified Design Baseline</h2>
+              <p>Public hardware and firmware specifications checked against the Yantra X Autonomous Akhada envelope.</p>
+            </div>
+            <span class="pill-badge ok">Radio-Stripped</span>
+          </div>
+
+          <div class="spec-grid">
+            <div class="spec-item">
+              <span class="spec-label">Footprint &amp; Height</span>
+              <span class="spec-value">220 × 230 × 84 mm</span>
+              <span class="spec-note">Nominal envelope inside the 250 × 250 × 250 mm sizing box.</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Mass Budget</span>
+              <span class="spec-value">1,383.8 g</span>
+              <span class="spec-note">Nominal assembled mass with 116.2 g margin under the 1.5 kg cap.</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Chassis Structure</span>
+              <span class="spec-value">24G / 20G GI + PETG</span>
+              <span class="spec-note">Hybrid galvanized-iron base and 20° blunt plow paired with a PETG deck.</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Controller</span>
+              <span class="spec-value">ESP32-S3 N16R8</span>
+              <span class="spec-note">Wi-Fi and BLE removed at compile time with buffered motor driver outputs.</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Range Sensing</span>
+              <span class="spec-value">5× VL53L0X</span>
+              <span class="spec-note">Time-of-flight laser fan spanning −65°, −26°, 0°, +26°, and +65°.</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-label">Edge Detection</span>
+              <span class="spec-value">6× TCRT5000</span>
+              <span class="spec-note">3.3 V corner and perimeter optical sensors wired to ADC1 channels.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="dual-grid">
+        <section class="card" aria-labelledby="limits-title">
+          <div class="card-header">
+            <div>
+              <h2 id="limits-title">Competition Envelope</h2>
+              <p>Hard compliance boundaries enforced in both CAD and firmware.</p>
+            </div>
+            <span class="pill-badge amber">Yantra X Rules</span>
+          </div>
+          <table class="limits-table">
+            <tbody>
+              <tr>
+                <th scope="row">Dimensions</th>
+                <td>At most 25 × 25 × 25 cm including all mounted parts.</td>
+              </tr>
+              <tr>
+                <th scope="row">Mass Limit</th>
+                <td>At most 1.5 kg strictly enforced at inspection.</td>
+              </tr>
+              <tr>
+                <th scope="row">Power &amp; Safety</th>
+                <td>3S 11.1 V LiPo (≤ 24 V DC), blade fuse, and accessible stall-rated kill switch.</td>
+              </tr>
+              <tr>
+                <th scope="row">Autonomy</th>
+                <td>Zero wireless or remote links during rounds; compile-time radio disable.</td>
+              </tr>
+              <tr>
+                <th scope="row">Dohyo Arena</th>
+                <td>152.4 cm (5 ft) black wood ring with a 2.54 cm (1 in) white boundary line.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card" aria-labelledby="sim-title">
+          <div class="card-header">
+            <div>
+              <h2 id="sim-title">2D Dohyo Simulator</h2>
+              <p>Zero-dependency browser simulation built to run offline on desktop or mobile.</p>
+            </div>
+            <span class="pill-badge">Offline Ready</span>
+          </div>
+          <ul class="feature-list">
+            <li>
+              <span class="feature-dot" aria-hidden="true"></span>
+              <span>Real-time visualization of the 5-beam VL53L0X ToF cone and 6 TCRT5000 edge sensors.</span>
+            </li>
+            <li>
+              <span class="feature-dot ok" aria-hidden="true"></span>
+              <span>Configurable drivetrain RPM, tire friction sweep (μ = 0.55–1.25), and start geometries.</span>
+            </li>
+            <li>
+              <span class="feature-dot amber" aria-hidden="true"></span>
+              <span>Spectator range gating checks and a built-in 50-round Monte Carlo batch runner.</span>
+            </li>
+            <li>
+              <span class="feature-dot" aria-hidden="true"></span>
+              <span>Keyboard controls: <kbd>Space</kbd> play/pause, <kbd>R</kbd> reset, and drag robots while paused.</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card cta-banner" aria-labelledby="cta-title">
+        <div>
+          <h2 id="cta-title" style="margin:0;font-size:1.2rem;font-weight:500;letter-spacing:-0.02em;">Test kinematics before cutting metal</h2>
+          <p>Open the interactive 2D Dohyo arena directly in your browser with no installs or external dependencies.</p>
+        </div>
+        <a class="btn btn-primary" href="./sim/akhada-sim.html">Open Interactive Simulator</a>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Autonomous Sumo · Yantra X: Autonomous Akhada (KEC)</span>
+      <span>
+        <a href="./sim/akhada-sim.html">2D Dohyo Simulator</a>
+        ·
+        <a href="https://github.com/AaradhyaDT/autonomous-sumo">Source Repository</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+
+      function applyTheme(theme, persist) {
+        var next = theme === "light" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        if (btn) {
+          btn.textContent = next === "dark" ? "Light mode" : "Dark mode";
+          btn.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
+        }
+        var imgs = document.querySelectorAll(".brand-mark-img");
+        var targetSrc = next === "dark"
+          ? "./assets/brand/akhada-mark-dark-animated.svg"
+          : "./assets/brand/akhada-mark-light-animated.svg";
+        for (var i = 0; i < imgs.length; i++) {
+          imgs[i].setAttribute("src", targetSrc);
+        }
+        if (persist) {
+          try {
+            localStorage.setItem("akhada-portal-theme", next);
+          } catch (err) {
+            // Ignore storage errors in restricted contexts.
+          }
+        }
+      }
+
+      var initial = root.getAttribute("data-theme") || "dark";
+      applyTheme(initial, false);
+
+      if (btn) {
+        btn.addEventListener("click", function () {
+          var current = root.getAttribute("data-theme") === "light" ? "light" : "dark";
+          applyTheme(current === "dark" ? "light" : "dark", true);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
