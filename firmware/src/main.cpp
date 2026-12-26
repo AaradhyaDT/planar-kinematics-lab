@@ -7,6 +7,7 @@
 #include <esp_task_wdt.h>
 #include "pins.h"
 #include "config_tuning.h"
+#include "bsp_hal.h"
 #include "fsm_core.h"
 
 // ---- Shared Snapshots (Core 0 -> Core 1) ----
@@ -34,6 +35,9 @@ static volatile bool     g_start_requested = false;
 static volatile bool     g_safety_stop     = false;
 static volatile bool     g_reset_stop      = false;
 static volatile uint32_t g_i2c_recoveries  = 0;
+static volatile bool     g_tof_init_ok     = true;
+static volatile bool     g_low_battery     = false;
+static volatile uint32_t g_vbat_mv         = 0;
 
 static volatile sumo::State g_fsm_state_mirror = sumo::State::WAIT_START;
 static volatile bool        g_countdown_mirror = false;
@@ -364,15 +368,22 @@ static void startUiTask(void*) {
             }
         }
 
-        // Non-blocking 1 Hz status LED & buzzer indication during 5 s countdown
-        if (g_countdown_mirror) {
-            bool pulse = ((millis() / 500) % 2) == 0;
-            digitalWrite(PIN_STATUS_LED, pulse ? HIGH : LOW);
-            digitalWrite(PIN_BUZZER, pulse ? HIGH : LOW);
-        } else {
-            digitalWrite(PIN_BUZZER, LOW);
-            digitalWrite(PIN_STATUS_LED, (st == sumo::State::SAFETY_STOP) ? LOW : HIGH);
-        }
+        // Sample 3S LiPo divider (ignore < 1000 mV when USB-powered without battery)
+        uint32_t vbat_mv = bsp::vbatAdcToMv(static_cast<uint16_t>(analogRead(PIN_VBAT_SENSE)));
+        g_vbat_mv = vbat_mv;
+        g_low_battery = (vbat_mv >= 1000u && vbat_mv < bsp::ACTIVE_PROFILE.vbat_warn_mv);
+
+        // Non-blocking status LED & buzzer fault-code driver via BSP HAL
+        bsp::FaultCode fault = bsp::selectFaultCode(
+            st == sumo::State::SAFETY_STOP,
+            !g_tof_init_ok,
+            g_low_battery,
+            g_i2c_recoveries > 0,
+            st == sumo::State::BENCH_DIAG,
+            g_countdown_mirror);
+        bsp::DiagSignal sig = bsp::diagOutput(fault, millis());
+        digitalWrite(PIN_STATUS_LED, sig.led_on ? HIGH : LOW);
+        digitalWrite(PIN_BUZZER, sig.buzzer_on ? HIGH : LOW);
 
         vTaskDelay(pdMS_TO_TICKS(20));
     }
@@ -422,7 +433,13 @@ static void fsmMotorTask(void*) {
         // DIP 111 BENCH_DIAG CSV telemetry (motors guaranteed OFF by FSM)
         if (cur_state == sumo::State::BENCH_DIAG && (now - last_diag_ms >= 200)) {
             const sumo::FusedToF& f = g_fsm.lastToF();
-            Serial.printf("DIP=%u,TOF=%u,%u,%u,%u,%u,TCRT=%u,%u,%u,%u,%u,%u,I2C_REC=%lu\n",
+            bsp::FaultCode fault = bsp::selectFaultCode(
+                g_safety_stop, !g_tof_init_ok, g_low_battery,
+                g_i2c_recoveries > 0, true, false);
+            Serial.printf("PROFILE=%s,FAULT=%u,VBAT=%lu,DIP=%u,TOF=%u,%u,%u,%u,%u,TCRT=%u,%u,%u,%u,%u,%u,I2C_REC=%lu\n",
+                bsp::ACTIVE_PROFILE.name,
+                static_cast<unsigned>(fault),
+                static_cast<unsigned long>(g_vbat_mv),
                 static_cast<unsigned>(g_dip_bits),
                 f.dist_mm[0], f.dist_mm[1], f.dist_mm[2], f.dist_mm[3], f.dist_mm[4],
                 edge_snap.raw[0], edge_snap.raw[1], edge_snap.raw[2],
@@ -450,7 +467,7 @@ void setup() {
 
     Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_CLOCK_HZ);
     calibrateEdges();
-    initToFArray();
+    g_tof_init_ok = initToFArray();
 
     esp_task_wdt_init(WDT_TIMEOUT_MS / 1000 + 1, true);
 

@@ -15,7 +15,11 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import random
+import shutil
+import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -79,6 +83,21 @@ GAMBITS = (
     "MATADOR_COUNTER",  # 101
     "AUTO_SCAN",        # 110
 )
+GAMBIT_TO_DIP = {name: idx for idx, name in enumerate(GAMBITS)}
+
+# firmware/include/fsm_core.h State enum mapping
+CPP_STATE_NAMES = {
+    0: "SAFETY_STOP",
+    1: "EDGE_ESCAPE",
+    2: "UNDER_PUSH_ESCAPE",
+    3: "STALL_DEADLOCK_BREAK",
+    4: "WAIT_START",
+    5: "BENCH_DIAG",
+    6: "OPENING_GAMBIT",
+    7: "PUSH_RAM",
+    8: "TRACK_AND_ALIGN",
+    9: "SEARCH",
+}
 
 ARCHETYPES = (
     "Bullet_Charger",
@@ -232,6 +251,12 @@ class ToFSensorArray:
         self.target_dist: float = 9.9
         self.target_bearing: float = 0.0
         self.target_is_spectator: bool = False
+        # Raw single-frame snapshot in firmware channel order [FC, FL, FR, SL, SR] for --cpp-hil
+        self.raw_fw_mm: List[int] = [2000] * 5
+        self.raw_fw_sat_mask: int = 0
+        self.raw_fw_updated: bool = False
+        self.raw_hit_is_spectator: bool = False
+        self._last_raw_spec_ms: int = -1000
 
     @staticmethod
     def _ray_circle_hit(
@@ -277,6 +302,12 @@ class ToFSensorArray:
         min_d = 9.9
         any_valid = False
         hit_from_spec = False
+        # sim_akhada index: [0:-65°(R), 1:-26°(R), 2:0°(C), 3:+26°(L), 4:+65°(L)]
+        # firmware pins.h:  [0:FC(0°),  1:FL(-26°), 2:FR(+26°), 3:SL(-65°), 4:SR(+65°)]
+        sim_to_fw = (4, 2, 0, 1, 3)
+        fw_mm = [2000, 2000, 2000, 2000, 2000]
+        fw_sat_mask = 0
+        any_raw_spec = False
 
         for i, rel_ang in enumerate(TOF_ANGLES_RAD):
             ray_ang = wrap_angle(body.theta + rel_ang)
@@ -297,6 +328,7 @@ class ToFSensorArray:
 
             # Stage 1: VL53L0X +/-3% Gaussian noise & 30 mm SPAD saturation cure
             sat_flag = False
+            fw_idx = sim_to_fw[i]
             if best_d < TOF_MAX_PHYSICAL:
                 noisy_d = max(0.0, best_d * (1.0 + rng.gauss(0.0, TOF_NOISE_SIGMA)))
                 if noisy_d < TOF_SAT_RANGE and (self.prev_valid[i] < 0.15 or best_d < TOF_SAT_RANGE):
@@ -304,8 +336,14 @@ class ToFSensorArray:
                     sat_flag = True
                 else:
                     raw_d = noisy_d
+                fw_mm[fw_idx] = 0 if sat_flag else min(2000, int(round(raw_d * 1000.0)))
+                if sat_flag or fw_mm[fw_idx] < 30:
+                    fw_sat_mask |= (1 << fw_idx)
+                if best_is_spec:
+                    any_raw_spec = True
             else:
                 raw_d = 9.9
+                fw_mm[fw_idx] = 2000
 
             # Stage 2: Median-of-3 temporal filter on valid track (Stage 4 2-hit
             # persistence already rejects single-frame glints during fast spins)
@@ -350,6 +388,14 @@ class ToFSensorArray:
         else:
             if (t_ms - self.last_hit_ms) > 60:
                 self.persist_hits = 0
+
+        # Publish raw single-frame snapshot for C++ HIL bridge
+        self.raw_fw_mm = fw_mm
+        self.raw_fw_sat_mask = fw_sat_mask
+        self.raw_fw_updated = True
+        self.raw_hit_is_spectator = any_raw_spec
+        if any_raw_spec:
+            self._last_raw_spec_ms = t_ms
 
         # Stage 5: Weighted bearing fusion
         if any_valid and self.persist_hits >= 2:
@@ -1006,10 +1052,218 @@ def make_spectators(rng: random.Random, count: int = 10) -> List[Tuple[float, fl
     return specs
 
 
+class HilClient:
+    """Persistent subprocess wrapper around compiled firmware/test/hil_cli.cpp."""
+
+    def __init__(self, exe_path: Path, env: Optional[Dict[str, str]] = None):
+        self.exe_path = exe_path
+        self.proc = subprocess.Popen(
+            [str(exe_path)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+            env=env,
+        )
+        self.proc.stdin.write("PING\n")
+        self.proc.stdin.flush()
+        resp = self.proc.stdout.readline().strip()
+        if resp != "PONG":
+            raise RuntimeError(f"HIL bridge handshake failed: got {resp!r}")
+
+    def reset(self, now_ms: int = 0) -> None:
+        self.proc.stdin.write(f"RESET {now_ms}\n")
+        self.proc.stdin.flush()
+        resp = self.proc.stdout.readline().strip()
+        if resp != "OK":
+            raise RuntimeError(f"HIL RESET failed: {resp!r}")
+
+    def tick(
+        self,
+        now_ms: int,
+        tof_upd: int,
+        edge_mask: int,
+        d_mm: List[int],
+        to_mask: int,
+        sat_mask: int,
+        dip: int,
+        start_trig: int,
+        estop: int = 0,
+        fwd_mm_s: int = 0,
+    ) -> Tuple[int, int, bool, bool, int, bool]:
+        self.proc.stdin.write(
+            f"T {now_ms} {tof_upd} {edge_mask} "
+            f"{d_mm[0]} {d_mm[1]} {d_mm[2]} {d_mm[3]} {d_mm[4]} "
+            f"{to_mask} {sat_mask} {dip} {start_trig} {estop} {fwd_mm_s}\n"
+        )
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline().strip()
+        parts = line.split()
+        if len(parts) != 6:
+            raise RuntimeError(f"HIL TICK malformed reply: {line!r}")
+        return (
+            int(parts[0]),
+            int(parts[1]),
+            parts[2] != "0",
+            parts[3] != "0",
+            int(parts[4]),
+            parts[5] != "0",
+        )
+
+    def close(self) -> None:
+        if self.proc.poll() is None:
+            try:
+                self.proc.stdin.write("QUIT\n")
+                self.proc.stdin.flush()
+                self.proc.wait(timeout=2.0)
+            except Exception:
+                self.proc.kill()
+
+
+def compile_hil_cli(build_dir: Path) -> Tuple[Path, Dict[str, str]]:
+    repo_root = Path(__file__).resolve().parent.parent
+    src = repo_root / "firmware" / "test" / "hil_cli.cpp"
+    inc = repo_root / "firmware" / "include"
+    gpp = shutil.which("g++")
+    if gpp is None and os.name == "nt":
+        msys_gpp = Path(r"C:\msys64\ucrt64\bin\g++.exe")
+        if msys_gpp.exists():
+            gpp = str(msys_gpp)
+    if gpp is None:
+        raise RuntimeError("g++ not found (install g++ or MSYS2 ucrt64)")
+    env = os.environ.copy()
+    gpp_dir = str(Path(gpp).resolve().parent)
+    env["PATH"] = gpp_dir + os.pathsep + env.get("PATH", "")
+    exe = build_dir / ("hil_cli.exe" if os.name == "nt" else "hil_cli")
+    cmd = [gpp, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", f"-I{inc}", str(src), "-o", str(exe)]
+    proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Failed to compile hil_cli.cpp:\n{proc.stderr}")
+    return exe, env
+
+
+class CppSumoFSM:
+    """Drop-in adapter running the compiled C++ sumo::SumoFSM + ToFFilter via HilClient."""
+
+    def __init__(self, gambit: str, cfg: TuningConfig, client: HilClient):
+        self.gambit = gambit
+        self.dip = GAMBIT_TO_DIP[gambit]
+        self.cfg = cfg
+        self.client = client
+        self.now_offset_ms = 5000
+        self.state = "OPENING_GAMBIT"
+        self.post_edge_until_ms = -1000
+        self.under_push_triggers = 0
+        self.stall_breaks = 0
+        self.spectator_false_charges = 0
+        self.prev_u_l = 0.0
+        self.prev_u_r = 0.0
+        self.cmd_queue: List[Tuple[int, float, float, bool]] = []
+        self._last_state_id = 6
+        self._in_post_edge = False
+        self._no_tof = [2000, 2000, 2000, 2000, 2000]
+
+        # Advance cleanly through real WAIT_START -> 5 s countdown -> OPENING_GAMBIT
+        self.client.reset(0)
+        self.client.tick(0, 0, 0, self._no_tof, 0, 0, self.dip, 1, 0)
+        _, _, _, _, sid, _ = self.client.tick(5000, 0, 0, self._no_tof, 0, 0, self.dip, 0, 0)
+        self._last_state_id = sid
+        self.state = CPP_STATE_NAMES.get(sid, "OPENING_GAMBIT")
+
+    def prime_push_ram(self, init_d_mm: int = 150) -> None:
+        """Drive C++ FSM from OPENING_GAMBIT into PUSH_RAM using valid front ToF frames."""
+        self.client.reset(0)
+        dip_probe = GAMBIT_TO_DIP["CENTER_PROBE"]
+        self.client.tick(0, 0, 0, self._no_tof, 0, 0, dip_probe, 1, 0)
+        self.client.tick(5000, 0, 0, self._no_tof, 0, 0, dip_probe, 0, 0)
+        d = [init_d_mm, 2000, 2000, 2000, 2000]
+        t_cur = 5020
+        sid = 6
+        for _ in range(5):
+            t_cur += 20
+            _, _, _, _, sid, _ = self.client.tick(t_cur, 1, 0, d, 0, 0, dip_probe, 0, 0)
+        self.now_offset_ms = t_cur
+        self._last_state_id = sid
+        self.state = CPP_STATE_NAMES.get(sid, "PUSH_RAM")
+        self.prev_u_l = 1.0
+        self.prev_u_r = 1.0
+
+    def _slew_limit(self, target_u: float, prev_u: float, brake: bool) -> float:
+        if brake:
+            return 0.0
+        if (target_u * prev_u >= 0.0) and (abs(target_u) > abs(prev_u)):
+            step = self.cfg.slew_accel_per_5ms
+            if target_u > prev_u:
+                return min(target_u, prev_u + step)
+            return max(target_u, prev_u - step)
+        return target_u
+
+    def step_5ms(
+        self,
+        t_ms: int,
+        edges: List[bool],
+        tof: ToFSensorArray,
+        v_fwd: float = 0.0,
+    ) -> Tuple[float, float, bool]:
+        fwd_mm_s = int(round(v_fwd * 1000.0))
+        edge_mask = (
+            (1 if edges[0] else 0)
+            | (2 if edges[1] else 0)
+            | (4 if edges[2] else 0)
+            | (8 if edges[3] else 0)
+            | (16 if edges[4] else 0)
+            | (32 if edges[5] else 0)
+        )
+        tof_upd = 1 if tof.raw_fw_updated else 0
+        if tof.raw_fw_updated:
+            tof.raw_fw_updated = False
+
+        cpp_now = t_ms + self.now_offset_ms
+        lp, rp, en, brk, sid, post_edge = self.client.tick(
+            cpp_now, tof_upd, edge_mask, tof.raw_fw_mm, 0, tof.raw_fw_sat_mask, self.dip, 0, 0, fwd_mm_s
+        )
+
+        prev_sid = self._last_state_id
+        self._last_state_id = sid
+        self.state = CPP_STATE_NAMES.get(sid, "SEARCH")
+        if post_edge:
+            self.post_edge_until_ms = t_ms + self.cfg.post_edge_gate_ms
+        if sid == 2 and prev_sid != 2:
+            self.under_push_triggers += 1
+        if sid == 3 and prev_sid != 3:
+            self.stall_breaks += 1
+        if sid in (7, 8) and prev_sid in (6, 9) and (t_ms - tof._last_raw_spec_ms <= 60):
+            self.spectator_false_charges += 1
+
+        u_l = (lp / 100.0) if (en and not brk) else 0.0
+        u_r = (rp / 100.0) if (en and not brk) else 0.0
+        u_l = self._slew_limit(u_l, self.prev_u_l, brk)
+        u_r = self._slew_limit(u_r, self.prev_u_r, brk)
+        self.prev_u_l, self.prev_u_r = u_l, u_r
+
+        self.cmd_queue.append((t_ms + self.cfg.actuator_latency_ms, u_l, u_r, brk))
+        out_l, out_r, out_brake = u_l, u_r, brk
+        while self.cmd_queue and self.cmd_queue[0][0] <= t_ms:
+            _, out_l, out_r, out_brake = self.cmd_queue.pop(0)
+        return out_l, out_r, out_brake
+
+
+def make_fsm(gambit: str, cfg: TuningConfig, hil_client: Optional[HilClient] = None):
+    if hil_client is not None:
+        return CppSumoFSM(gambit, cfg, hil_client)
+    return OurSumoFSM(gambit, cfg)
+
+
 # ---------------------------------------------------------------------------
 # Gate (a): Self-ring-out (no opponent, mu in {0.6, 0.8, 1.0, 1.2})
 # ---------------------------------------------------------------------------
-def run_gate_a(trials: int, seed: int, cfg: TuningConfig) -> Dict[float, Dict[str, float]]:
+def run_gate_a(
+    trials: int,
+    seed: int,
+    cfg: TuningConfig,
+    hil_client: Optional[HilClient] = None,
+) -> Dict[float, Dict[str, float]]:
     rng = random.Random(seed + 101)
     results: Dict[float, Dict[str, float]] = {}
 
@@ -1028,7 +1282,7 @@ def run_gate_a(trials: int, seed: int, cfg: TuningConfig) -> Dict[float, Dict[st
 
             tcrt = EdgeSensorArray(cfg)
             tof = ToFSensorArray(cfg)
-            fsm = OurSumoFSM(gambit, cfg)
+            fsm = make_fsm(gambit, cfg, hil_client)
 
             for t_ms in range(0, 10000, 5):
                 near_rim = (bot.x * bot.x + bot.y * bot.y) >= NEAR_RIM_R_SQ
@@ -1072,7 +1326,12 @@ def run_gate_a(trials: int, seed: int, cfg: TuningConfig) -> Dict[float, Dict[st
 # ---------------------------------------------------------------------------
 # Gate (b): Anti-spectator false charge (static targets 130-180 cm outside)
 # ---------------------------------------------------------------------------
-def run_gate_b(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
+def run_gate_b(
+    trials: int,
+    seed: int,
+    cfg: TuningConfig,
+    hil_client: Optional[HilClient] = None,
+) -> Dict[str, float]:
     rng = random.Random(seed + 202)
     false_charge_trials = 0
     total_false_charges = 0
@@ -1087,7 +1346,7 @@ def run_gate_b(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
 
         tcrt = EdgeSensorArray(cfg)
         tof = ToFSensorArray(cfg)
-        fsm = OurSumoFSM("AUTO_SCAN", cfg)
+        fsm = make_fsm("AUTO_SCAN", cfg, hil_client)
 
         for t_ms in range(0, 10000, 5):
             near_rim = (bot.x * bot.x + bot.y * bot.y) >= NEAR_RIM_R_SQ
@@ -1133,6 +1392,7 @@ def simulate_match(
     rng: random.Random,
     cfg: TuningConfig,
     max_ms: int = 16000,
+    hil_client: Optional[HilClient] = None,
 ) -> Dict[str, object]:
     j1 = math.radians(rng.uniform(-15.0, 15.0))
     j2 = math.radians(rng.uniform(-15.0, 15.0))
@@ -1159,7 +1419,7 @@ def simulate_match(
     specs = make_spectators(rng, count=8)
     tcrt = EdgeSensorArray(cfg)
     tof = ToFSensorArray(cfg)
-    fsm = OurSumoFSM(gambit, cfg)
+    fsm = make_fsm(gambit, cfg, hil_client)
     opp_ai = OpponentAI(archetype, rng)
 
     winner = "draw"
@@ -1247,7 +1507,12 @@ def simulate_match(
 # ---------------------------------------------------------------------------
 # Gate (c): Matched-gambit win rate >= 70% across 5 archetypes & 2 start modes
 # ---------------------------------------------------------------------------
-def run_gate_c(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, Dict[str, object]]:
+def run_gate_c(
+    trials: int,
+    seed: int,
+    cfg: TuningConfig,
+    hil_client: Optional[HilClient] = None,
+) -> Dict[str, Dict[str, object]]:
     rng = random.Random(seed + 303)
     summary: Dict[str, Dict[str, object]] = {}
 
@@ -1264,7 +1529,7 @@ def run_gate_c(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, Dict[str,
 
             for tr in range(trials):
                 mu = MU_SWEEP[tr % len(MU_SWEEP)]
-                res = simulate_match(gambit, arch, start_mode, mu, rng, cfg)
+                res = simulate_match(gambit, arch, start_mode, mu, rng, cfg, hil_client=hil_client)
                 w = res["winner"]
                 if w == "win":
                     wins_ko += 1
@@ -1299,7 +1564,12 @@ def run_gate_c(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, Dict[str,
 # ---------------------------------------------------------------------------
 # Gate (d): Rear-cliff engagement survival >= 40% via UNDER_PUSH_ESCAPE
 # ---------------------------------------------------------------------------
-def run_gate_d(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
+def run_gate_d(
+    trials: int,
+    seed: int,
+    cfg: TuningConfig,
+    hil_client: Optional[HilClient] = None,
+) -> Dict[str, float]:
     def _eval(enable_peel: bool, s: int) -> Tuple[int, int]:
         rng = random.Random(s)
         local_cfg = TuningConfig(**{**cfg.__dict__, "enable_under_push_escape": enable_peel})
@@ -1322,11 +1592,15 @@ def run_gate_d(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
 
             tcrt = EdgeSensorArray(local_cfg)
             tof = ToFSensorArray(local_cfg)
-            fsm = OurSumoFSM("CENTER_PROBE", local_cfg)
-            fsm.state = "PUSH_RAM"
-            fsm.state_enter_ms = 0
-            fsm.prev_u_l = 1.0
-            fsm.prev_u_r = 1.0
+            if enable_peel and hil_client is not None:
+                fsm = CppSumoFSM("CENTER_PROBE", local_cfg, hil_client)
+                fsm.prime_push_ram(120)
+            else:
+                fsm = OurSumoFSM("CENTER_PROBE", local_cfg)
+                fsm.state = "PUSH_RAM"
+                fsm.state_enter_ms = 0
+                fsm.prev_u_l = 1.0
+                fsm.prev_u_r = 1.0
             opp_ai = OpponentAI("Heavy_Wedge_Pusher", rng)
 
             for _ in range(3):
@@ -1378,7 +1652,12 @@ def run_gate_d(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
 # ---------------------------------------------------------------------------
 # Gate (e): Stall timeout safety (0 rounds locked > 3.0 s without break)
 # ---------------------------------------------------------------------------
-def run_gate_e(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
+def run_gate_e(
+    trials: int,
+    seed: int,
+    cfg: TuningConfig,
+    hil_client: Optional[HilClient] = None,
+) -> Dict[str, float]:
     rng = random.Random(seed + 505)
     violations = 0
     breaks_fired = 0
@@ -1392,9 +1671,13 @@ def run_gate_e(trials: int, seed: int, cfg: TuningConfig) -> Dict[str, float]:
 
         tcrt = EdgeSensorArray(cfg)
         tof = ToFSensorArray(cfg)
-        fsm = OurSumoFSM("CENTER_PROBE", cfg)
-        fsm.state = "PUSH_RAM"
-        fsm.state_enter_ms = 0
+        if hil_client is not None:
+            fsm = CppSumoFSM("CENTER_PROBE", cfg, hil_client)
+            fsm.prime_push_ram(0)
+        else:
+            fsm = OurSumoFSM("CENTER_PROBE", cfg)
+            fsm.state = "PUSH_RAM"
+            fsm.state_enter_ms = 0
 
         for _ in range(3):
             tof.update(0, our, opp, [], False, rng)
@@ -1615,45 +1898,80 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Headless Monte Carlo Dohyo Simulator (Yantra X)")
     parser.add_argument("--trials", type=int, default=100, help="Monte Carlo trials per cell (default: 100)")
     parser.add_argument("--seed", type=int, default=42, help="PRNG seed (default: 42)")
-    parser.add_argument("--report", type=str, default="sim/mc-report.md", help="Markdown report output path")
+    parser.add_argument("--report", type=str, default=None, help="Markdown report output path (default: sim/mc-report.md in Python mode)")
+    parser.add_argument("--cpp-hil", action="store_true", help="Compile firmware/test/hil_cli.cpp and run all 5 gates on compiled C++ FSM")
     args = parser.parse_args()
 
     t0 = time.perf_counter()
     cfg = TuningConfig()
 
-    gate_a = run_gate_a(args.trials, args.seed, cfg)
-    gate_b = run_gate_b(args.trials, args.seed, cfg)
-    gate_c = run_gate_c(args.trials, args.seed, cfg)
-    gate_d = run_gate_d(args.trials, args.seed, cfg)
-    gate_e = run_gate_e(args.trials, args.seed, cfg)
-    sweep = run_param_sweep(args.seed)
+    def _run_all(hil_client: Optional[HilClient]):
+        ga = run_gate_a(args.trials, args.seed, cfg, hil_client=hil_client)
+        gb = run_gate_b(args.trials, args.seed, cfg, hil_client=hil_client)
+        gc = run_gate_c(args.trials, args.seed, cfg, hil_client=hil_client)
+        gd = run_gate_d(args.trials, args.seed, cfg, hil_client=hil_client)
+        ge = run_gate_e(args.trials, args.seed, cfg, hil_client=hil_client)
+        return ga, gb, gc, gd, ge
+
+    if args.cpp_hil:
+        with tempfile.TemporaryDirectory(prefix="akhada_hil_") as tmpdir:
+            exe_path, run_env = compile_hil_cli(Path(tmpdir))
+            client = HilClient(exe_path, env=run_env)
+            try:
+                gate_a, gate_b, gate_c, gate_d, gate_e = _run_all(client)
+            finally:
+                client.close()
+        mode_label = "C++ HIL (compiled firmware/include/fsm_core.h)"
+        sweep = None
+        report_target = Path(args.report) if args.report else None
+    else:
+        gate_a, gate_b, gate_c, gate_d, gate_e = _run_all(None)
+        sweep = run_param_sweep(args.seed)
+        mode_label = "Python FSM"
+        report_target = Path(args.report) if args.report else Path("sim/mc-report.md")
 
     elapsed_s = time.perf_counter() - t0
-    report_path = Path(args.report)
-    all_pass = write_report(
-        report_path,
-        args.trials,
-        args.seed,
-        elapsed_s,
-        gate_a,
-        gate_b,
-        gate_c,
-        gate_d,
-        gate_e,
-        sweep,
-        cfg,
-    )
+    pass_a = all(v["ring_outs"] == 0 for v in gate_a.values())
+    pass_b = gate_b["false_charge_trials"] == 0
+    pass_c = all(float(v["win_rate"]) >= 70.0 for v in gate_c.values())
+    pass_d = gate_d["peel_rate"] >= 40.0
+    combat_stall_violations = sum(int(v["stall_violations"]) for v in gate_c.values())
+    pass_e = (gate_e["violations"] == 0) and (combat_stall_violations == 0)
+    all_pass = pass_a and pass_b and pass_c and pass_d and pass_e
 
-    print(f"sim_akhada.py completed in {elapsed_s:.2f} s (trials={args.trials}, seed={args.seed})")
-    print(f"  Gate (a) Self-ring-out   : " + ", ".join(f"mu={m}:{int(gate_a[m]['ring_outs'])}/{args.trials}" for m in MU_SWEEP))
-    print(f"  Gate (b) Anti-spectator  : {int(gate_b['false_charge_trials'])}/{args.trials} false charges")
+    if report_target is not None:
+        if sweep is None:
+            sweep = {"edge_brake_ms": [], "stall_trigger_ms": []}
+        all_pass = write_report(
+            report_target,
+            args.trials,
+            args.seed,
+            elapsed_s,
+            gate_a,
+            gate_b,
+            gate_c,
+            gate_d,
+            gate_e,
+            sweep,
+            cfg,
+        )
+
+    print(f"sim_akhada.py [{mode_label}] completed in {elapsed_s:.2f} s (trials={args.trials}, seed={args.seed})")
+    print(f"  Gate (a) Self-ring-out   : " + ", ".join(f"mu={m}:{int(gate_a[m]['ring_outs'])}/{args.trials}" for m in MU_SWEEP) + f" [{'PASS' if pass_a else 'FAIL'}]")
+    print(f"  Gate (b) Anti-spectator  : {int(gate_b['false_charge_trials'])}/{args.trials} false charges [{'PASS' if pass_b else 'FAIL'}]")
     print(f"  Gate (c) Matchability    : min={min(float(v['win_rate']) for v in gate_c.values()):.1f}% "
-          f"mean={np.mean([float(v['win_rate']) for v in gate_c.values()]):.1f}%")
-    print(f"  Gate (d) Rear-cliff peel : {gate_d['peel_rate']:.1f}% (baseline {gate_d['baseline_rate']:.1f}%)")
-    print(f"  Gate (e) Stall safety    : {int(gate_e['violations']) + sum(int(v['stall_violations']) for v in gate_c.values())} violations "
-          f"(max lock {int(gate_e['max_lock_ms'])} ms)")
-    print(f"  Report written to        : {report_path}")
-    print(f"  OVERALL                  : {'PASS' if all_pass else 'FAIL'}")
+          f"mean={np.mean([float(v['win_rate']) for v in gate_c.values()]):.1f}% [{'PASS' if pass_c else 'FAIL'}]")
+    if args.cpp_hil:
+        for arch in ARCHETYPES:
+            for mode in ("center", "adj90"):
+                r = gate_c[f"{arch}|{mode}"]
+                print(f"      - {arch:18s} | {mode:6s} | {r['gambit']:15s} | {float(r['win_rate']):5.1f}% ({r['wins_ko']}+{r['wins_tb']})")
+    print(f"  Gate (d) Rear-cliff peel : {gate_d['peel_rate']:.1f}% (baseline {gate_d['baseline_rate']:.1f}%) [{'PASS' if pass_d else 'FAIL'}]")
+    print(f"  Gate (e) Stall safety    : {int(gate_e['violations']) + combat_stall_violations} violations "
+          f"(max lock {int(gate_e['max_lock_ms'])} ms) [{'PASS' if pass_e else 'FAIL'}]")
+    if report_target is not None:
+        print(f"  Report written to        : {report_target}")
+    print(f"  OVERALL                  : {'PASS (5/5)' if all_pass else 'FAIL'}")
     return 0 if all_pass else 1
 
 

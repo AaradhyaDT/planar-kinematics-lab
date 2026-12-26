@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cmath>
 #include "fsm_core.h"
+#include "bsp_hal.h"
 
 using namespace sumo;
 
@@ -137,31 +138,37 @@ static void test_all_7_opening_gambits() {
         fsm.tick(in);
         EXPECT(fsm.state() == State::TRACK_AND_ALIGN);
     }
-    // 011 ARC_FLANK_L: Phase 1 (35, 95) 0..420 ms, Phase 2 (90, -90) 420..540 ms -> SEARCH
+    // 011 ARC_FLANK_L: 140 ms tight cut (-50, +100), 280 ms arc (35, 95), 150 ms snap (95, -95) -> SEARCH
     {
         SumoFSM fsm; uint32_t t = 100;
         startMatch(fsm, 0b011, t);
-        FsmInput in = {}; in.now_ms = t + 100;
+        FsmInput in = {}; in.now_ms = t + 50;
+        MotorCmd c0 = fsm.tick(in);
+        EXPECT(c0.left_pct == -50 && c0.right_pct == 100);
+        in.now_ms = t + ARC_FLANK_CUT_MS + 50;
         MotorCmd c1 = fsm.tick(in);
         EXPECT(c1.left_pct == 35 && c1.right_pct == 95);
-        in.now_ms = t + 450;
+        in.now_ms = t + ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS + 30;
         MotorCmd c2 = fsm.tick(in);
-        EXPECT(c2.left_pct == 90 && c2.right_pct == -90);
-        in.now_ms = t + 540;
+        EXPECT(c2.left_pct == 95 && c2.right_pct == -95);
+        in.now_ms = t + ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS + 150;
         fsm.tick(in);
         EXPECT(fsm.state() == State::SEARCH);
     }
-    // 100 ARC_FLANK_R: Phase 1 (95, 35) 0..420 ms, Phase 2 (-90, 90) 420..540 ms -> SEARCH
+    // 100 ARC_FLANK_R: 140 ms tight cut (+100, -50), 280 ms arc (95, 35), 150 ms snap (-95, 95) -> SEARCH
     {
         SumoFSM fsm; uint32_t t = 100;
         startMatch(fsm, 0b100, t);
-        FsmInput in = {}; in.now_ms = t + 100;
+        FsmInput in = {}; in.now_ms = t + 50;
+        MotorCmd c0 = fsm.tick(in);
+        EXPECT(c0.left_pct == 100 && c0.right_pct == -50);
+        in.now_ms = t + ARC_FLANK_CUT_MS + 50;
         MotorCmd c1 = fsm.tick(in);
         EXPECT(c1.left_pct == 95 && c1.right_pct == 35);
-        in.now_ms = t + 450;
+        in.now_ms = t + ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS + 30;
         MotorCmd c2 = fsm.tick(in);
-        EXPECT(c2.left_pct == -90 && c2.right_pct == 90);
-        in.now_ms = t + 540;
+        EXPECT(c2.left_pct == -95 && c2.right_pct == 95);
+        in.now_ms = t + ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS + 150;
         fsm.tick(in);
         EXPECT(fsm.state() == State::SEARCH);
     }
@@ -302,7 +309,7 @@ static void test_p2_under_push_escape() {
     // Opponent close in front at 120 mm
     feedToF(fsm, t, makeToF(TOF_FC, 120), 3);
 
-    // Trigger BR rear edge -> must NOT reverse both wheels; peel left (L=-30, R=+100)
+    // Trigger BR rear edge -> must NOT reverse both wheels; peel left (L=-15, R=+100)
     t += 20;
     FsmInput in = {};
     in.now_ms = t;
@@ -310,19 +317,19 @@ static void test_p2_under_push_escape() {
     in.edge.br = true;
     MotorCmd c1 = fsm.tick(in);
     EXPECT(fsm.state() == State::UNDER_PUSH_ESCAPE);
-    EXPECT(c1.left_pct == -30 && c1.right_pct == 100);
+    EXPECT(c1.left_pct == -15 && c1.right_pct == 100);
 
-    // Phase 2 arc-break forward (+55, +95); opponent clears out of front cone
+    // Phase 2 arc-break forward (+50, +100); opponent clears out of front cone
     in.edge.br = false;
     in.raw_tof = RawToFReading{};
     in.now_ms = t + UNDER_PUSH_PEEL_MS + 10;
     MotorCmd c2 = fsm.tick(in);
-    EXPECT(c2.left_pct == 55 && c2.right_pct == 95);
+    EXPECT(c2.left_pct == 50 && c2.right_pct == 100);
 
     in.now_ms = t + UNDER_PUSH_PEEL_MS + 40;
     fsm.tick(in);
 
-    // Exits after UNDER_PUSH_PEEL_MS + UNDER_PUSH_ARC_MS -> SEARCH
+    // Exits after UNDER_PUSH_PEEL_MS (130) + UNDER_PUSH_ARC_MS (270) -> SEARCH
     in.now_ms = t + UNDER_PUSH_PEEL_MS + UNDER_PUSH_ARC_MS + 5;
     fsm.tick(in);
     EXPECT(fsm.state() == State::SEARCH);
@@ -348,26 +355,27 @@ static void test_p3_stall_deadlock_break() {
     }
     EXPECT(fsm.state() == State::PUSH_RAM);
 
-    // Crossing 1800 ms triggers STALL_DEADLOCK_BREAK Phase 1 snap-back (-85, -85)
+    // Crossing STALL_TRIGGER_MS triggers STALL_DEADLOCK_BREAK Phase 1 curved snap-back (-95/-35)
     t += 60;
     FsmInput in = {};
     in.now_ms = t;
     in.raw_tof = makeToF(TOF_FC, 150);
     MotorCmd c_back = fsm.tick(in);
     EXPECT(fsm.state() == State::STALL_DEADLOCK_BREAK);
-    EXPECT(c_back.left_pct == -85 && c_back.right_pct == -85);
+    EXPECT((c_back.left_pct == -95 && c_back.right_pct == -35) ||
+           (c_back.left_pct == -35 && c_back.right_pct == -95));
 
     // Phase 2 cut angle, Phase 3 surge (target clears during cut/surge), then exit -> SEARCH
     uint32_t brk_start = t;
     in.raw_tof = RawToFReading{};
     in.now_ms = brk_start + STALL_BACK_MS + 10;
     MotorCmd c_cut = fsm.tick(in);
-    EXPECT(c_cut.left_pct == -c_cut.right_pct && std::abs(c_cut.left_pct) == 85);
+    EXPECT(c_cut.left_pct == -c_cut.right_pct && std::abs(c_cut.left_pct) == 95);
 
     in.now_ms = brk_start + STALL_BACK_MS + STALL_CUT_MS + 10;
     MotorCmd c_surge = fsm.tick(in);
-    EXPECT((c_surge.left_pct == 90 && c_surge.right_pct == 65) ||
-           (c_surge.left_pct == 65 && c_surge.right_pct == 90));
+    EXPECT((c_surge.left_pct == 100 && c_surge.right_pct == 65) ||
+           (c_surge.left_pct == 65 && c_surge.right_pct == 100));
 
     in.now_ms = brk_start + STALL_BACK_MS + STALL_CUT_MS + STALL_SURGE_MS + 5;
     fsm.tick(in);
@@ -385,14 +393,12 @@ static void test_anti_spectator_and_bearing_fusion() {
         EXPECT(!out.any_valid && !out.persistent_target);
     }
 
-    // Target at 1050 mm -> accepted under normal 1200 mm gate (after median-of-3 + 2 hits)
+    // Target at 1050 mm -> accepted under normal 1200 mm gate (valid-only median + 2-hit persistence)
     f.reset();
     FusedToF r1 = f.update(makeToF(TOF_FC, 1050), 20, TOF_GATE_NORMAL_MM);
-    EXPECT(!r1.any_valid); // median(1050, 2000, 2000) = 2000
+    EXPECT(r1.any_valid && !r1.persistent_target); // 1st valid hit (single glint rejected by Stage 4)
     FusedToF r2 = f.update(makeToF(TOF_FC, 1050), 40, TOF_GATE_NORMAL_MM);
-    EXPECT(r2.any_valid && !r2.persistent_target); // 1st valid hit
-    FusedToF r3 = f.update(makeToF(TOF_FC, 1050), 60, TOF_GATE_NORMAL_MM);
-    EXPECT(r3.any_valid && r3.persistent_target && r3.best_mm == 1050);
+    EXPECT(r2.any_valid && r2.persistent_target && r2.best_mm == 1050); // 2nd consecutive hit confirmed
 
     // Same 1050 mm target rejected under post-edge 850 mm gate!
     f.reset();
@@ -467,6 +473,269 @@ static void test_p8_search_tiebreaker_bias() {
     EXPECT(c_inward.left_pct == 60 && c_inward.right_pct == 60);
 }
 
+// 10. Test tuned Monte Carlo constants match sim/mc-report.md §5.3
+static void test_tuned_mc_constants() {
+    EXPECT(UNDER_PUSH_PEEL_MS == 130);
+    EXPECT(UNDER_PUSH_ARC_MS == 270);
+    EXPECT(STALL_TRIGGER_MS == 1400);
+    EXPECT(ARC_FLANK_CUT_MS == 140);
+    EXPECT(ARC_FLANK_ARC_MS == 280);
+    EXPECT(std::fabs(ALIGN_HIGH_ERR_DEG - 32.0f) < 0.01f);
+    EXPECT(ALIGN_THROTTLE_PCT == 12);
+    EXPECT(std::fabs(KP_STEER_RAD - 0.617f) < 0.001f);
+}
+
+// 11. Test ARC_FLANK_L/R 140 ms tight initial cut before 280 ms flank arc
+static void test_arc_flank_cut_and_arc_timing() {
+    // ARC_FLANK_L boundary checks
+    {
+        SumoFSM fsm; uint32_t t = 0;
+        startMatch(fsm, 0b011, t);
+        FsmInput in = {};
+        in.now_ms = t + 139;
+        MotorCmd c_cut_end = fsm.tick(in);
+        EXPECT(c_cut_end.left_pct == -50 && c_cut_end.right_pct == 100);
+
+        in.now_ms = t + 140;
+        MotorCmd c_arc_start = fsm.tick(in);
+        EXPECT(c_arc_start.left_pct == 35 && c_arc_start.right_pct == 95);
+
+        in.now_ms = t + 419;
+        MotorCmd c_arc_end = fsm.tick(in);
+        EXPECT(c_arc_end.left_pct == 35 && c_arc_end.right_pct == 95);
+
+        in.now_ms = t + 420;
+        MotorCmd c_snap = fsm.tick(in);
+        EXPECT(c_snap.left_pct == 95 && c_snap.right_pct == -95);
+    }
+    // ARC_FLANK_R boundary checks
+    {
+        SumoFSM fsm; uint32_t t = 0;
+        startMatch(fsm, 0b100, t);
+        FsmInput in = {};
+        in.now_ms = t + 139;
+        MotorCmd c_cut_end = fsm.tick(in);
+        EXPECT(c_cut_end.left_pct == 100 && c_cut_end.right_pct == -50);
+
+        in.now_ms = t + 140;
+        MotorCmd c_arc_start = fsm.tick(in);
+        EXPECT(c_arc_start.left_pct == 95 && c_arc_start.right_pct == 35);
+    }
+}
+
+// 12. Test UNDER_PUSH_ESCAPE Phase-1 ML/MR side-edge preemption immunity
+static void test_under_push_phase1_ml_mr_immunity() {
+    SumoFSM fsm; uint32_t t = 0;
+    startMatch(fsm, 0b010, t);
+
+    // Close front opponent at 120 mm
+    feedToF(fsm, t, makeToF(TOF_FC, 120), 3);
+
+    // BL rear hit triggers UNDER_PUSH_ESCAPE right-peel (+100, -15)
+    t += 20;
+    FsmInput in = {};
+    in.now_ms = t;
+    in.raw_tof = makeToF(TOF_FC, 120);
+    in.edge.bl = true;
+    MotorCmd c0 = fsm.tick(in);
+    EXPECT(fsm.state() == State::UNDER_PUSH_ESCAPE);
+    EXPECT(c0.left_pct == 100 && c0.right_pct == -15);
+
+    // Assert ML + MR side edges mid-peel (dt = 60 ms < 130 ms): must NOT preempt!
+    in.edge = {};
+    in.edge.ml = true;
+    in.edge.mr = true;
+    in.now_ms = t + 60;
+    MotorCmd c_mid = fsm.tick(in);
+    EXPECT(fsm.state() == State::UNDER_PUSH_ESCAPE);
+    EXPECT(c_mid.left_pct == 100 && c_mid.right_pct == -15);
+
+    // Also verify ML alone during Phase-2 (dt = 180 ms) stays in UNDER_PUSH_ESCAPE arc-break (+100, +50)
+    in.edge = {};
+    in.edge.ml = true;
+    in.now_ms = t + 180;
+    MotorCmd c_arc = fsm.tick(in);
+    EXPECT(fsm.state() == State::UNDER_PUSH_ESCAPE);
+    EXPECT(c_arc.left_pct == 100 && c_arc.right_pct == 50);
+
+    // Front corner FL during Phase-2 DOES escalate to EDGE_ESCAPE
+    in.edge = {};
+    in.edge.fl = true;
+    in.now_ms = t + 200;
+    fsm.tick(in);
+    EXPECT(fsm.state() == State::EDGE_ESCAPE);
+}
+
+// 13. Test UNDER_PUSH_ESCAPE consecutive peel widening (130 -> 230 ms within 1.5 s)
+static void test_under_push_consecutive_widening() {
+    SumoFSM fsm; uint32_t t = 0;
+    startMatch(fsm, 0b010, t);
+    feedToF(fsm, t, makeToF(TOF_FC, 120), 3);
+
+    // First peel completes at 130 + 270 = 400 ms
+    t += 20;
+    FsmInput in = {};
+    in.now_ms = t; in.raw_tof = makeToF(TOF_FC, 120); in.edge.br = true;
+    fsm.tick(in);
+    EXPECT(fsm.state() == State::UNDER_PUSH_ESCAPE);
+    in.edge.br = false;
+    in.now_ms = t + 405;
+    fsm.tick(in);
+    EXPECT(fsm.state() != State::UNDER_PUSH_ESCAPE);
+
+    // Second peel within 1.5 s widens Phase-1 to 130 + 100 = 230 ms
+    t += 600;
+    in.now_ms = t; in.raw_tof = makeToF(TOF_FC, 120); in.edge.br = true;
+    fsm.tick(in);
+    EXPECT(fsm.state() == State::UNDER_PUSH_ESCAPE);
+    in.edge.br = false;
+    in.now_ms = t + 180; // Still in Phase-1 pivot (-15, 100)
+    MotorCmd c_wide = fsm.tick(in);
+    EXPECT(c_wide.left_pct == -15 && c_wide.right_pct == 100);
+    in.now_ms = t + 235; // Now in Phase-2 arc (50, 100)
+    MotorCmd c_arc = fsm.tick(in);
+    EXPECT(c_arc.left_pct == 50 && c_arc.right_pct == 100);
+}
+
+// 14. Test TRACK_AND_ALIGN anti-orbit throttle (12% base when |bearing| > 32 deg)
+static void test_track_align_anti_orbit_throttle() {
+    // High bearing error: SR (+65 deg > 32 deg) at 600 mm -> base=12, turn=+85 -> L=97, R=-73
+    {
+        SumoFSM fsm; uint32_t t = 0;
+        startMatch(fsm, 0b110, t); // AUTO_SCAN locks immediately on <= 1100 mm
+        t += 20;
+        MotorCmd cmd = feedToF(fsm, t, makeToF(TOF_SR, 600), 3);
+        EXPECT(fsm.state() == State::TRACK_AND_ALIGN);
+        float raw_turn = 65.0f * (3.14159265f / 180.0f) * KP_STEER_RAD * 125.0f;
+        int expected_turn = static_cast<int>(clampf(raw_turn, -85.0f, 85.0f));
+        EXPECT(cmd.left_pct == ALIGN_THROTTLE_PCT + expected_turn);
+        EXPECT(cmd.right_pct == ALIGN_THROTTLE_PCT - expected_turn);
+    }
+    // Mid bearing error: FR (+26 deg, 15 <= 26 <= 32) at 600 mm -> base=55
+    {
+        SumoFSM fsm; uint32_t t = 0;
+        startMatch(fsm, 0b110, t);
+        t += 20;
+        MotorCmd cmd = feedToF(fsm, t, makeToF(TOF_FR, 600), 3);
+        EXPECT(fsm.state() == State::TRACK_AND_ALIGN);
+        float raw_turn = 26.0f * (3.14159265f / 180.0f) * KP_STEER_RAD * 125.0f;
+        int expected_turn = static_cast<int>(clampf(raw_turn, -85.0f, 85.0f));
+        EXPECT(cmd.left_pct == 55 + expected_turn);
+        EXPECT(cmd.right_pct == 55 - expected_turn);
+    }
+    // Low bearing error: FC (0 deg < 15 deg) at 600 mm -> base=90, turn=0
+    {
+        SumoFSM fsm; uint32_t t = 0;
+        startMatch(fsm, 0b110, t);
+        t += 20;
+        MotorCmd cmd = feedToF(fsm, t, makeToF(TOF_FC, 600), 3);
+        EXPECT(fsm.state() == State::TRACK_AND_ALIGN);
+        EXPECT(cmd.left_pct == 90 && cmd.right_pct == 90);
+    }
+}
+
+// 15. Test STALL_TRIGGER_MS exact 1400 ms trigger boundary
+static void test_stall_trigger_1400ms_boundary() {
+    SumoFSM fsm; uint32_t t = 0;
+    startMatch(fsm, 0b010, t);
+    t += 70;
+    feedToF(fsm, t, makeToF(TOF_FC, 150), 4);
+    EXPECT(fsm.state() == State::PUSH_RAM);
+    uint32_t enter_t = t - fsm.stateElapsedMs(t);
+
+    FsmInput in = {};
+    in.raw_tof = makeToF(TOF_FC, 150);
+
+    // At +1399 ms, still in PUSH_RAM
+    t = enter_t + 1399;
+    in.now_ms = t;
+    fsm.tick(in);
+    EXPECT(fsm.state() == State::PUSH_RAM);
+
+    // At +1400 ms, transitions to STALL_DEADLOCK_BREAK
+    t = enter_t + 1400;
+    in.now_ms = t;
+    MotorCmd c = fsm.tick(in);
+    EXPECT(fsm.state() == State::STALL_DEADLOCK_BREAK);
+    EXPECT((c.left_pct == -95 && c.right_pct == -35) ||
+           (c.left_pct == -35 && c.right_pct == -95));
+}
+
+// 16. Test BSP HAL profile config, non-blocking fault blink/beep codes & VBAT conversion
+static void test_bsp_hal_profiles_and_fault_codes() {
+    EXPECT(bsp::ACTIVE_PROFILE.id == bsp::EventProfile::YANTRA_SUMO);
+    EXPECT(bsp::ACTIVE_PROFILE.active_tof_count == 5);
+    EXPECT(bsp::ACTIVE_PROFILE.active_tcrt_count == 6);
+    EXPECT(bsp::ACTIVE_PROFILE.start_delay_ms == 5000);
+
+    // Fault priority order: SAFETY_STOP > TOF_INIT_FAIL > LOW_BATTERY > I2C_RECOVERY > BENCH_DIAG > COUNTDOWN > NONE
+    EXPECT(bsp::selectFaultCode(true, true, true, true, true, true) == bsp::FaultCode::SAFETY_STOP);
+    EXPECT(bsp::selectFaultCode(false, true, true, true, true, true) == bsp::FaultCode::TOF_INIT_FAIL);
+    EXPECT(bsp::selectFaultCode(false, false, true, true, true, true) == bsp::FaultCode::LOW_BATTERY);
+    EXPECT(bsp::selectFaultCode(false, false, false, true, true, true) == bsp::FaultCode::I2C_RECOVERY);
+    EXPECT(bsp::selectFaultCode(false, false, false, false, true, true) == bsp::FaultCode::BENCH_DIAG);
+    EXPECT(bsp::selectFaultCode(false, false, false, false, false, true) == bsp::FaultCode::COUNTDOWN);
+    EXPECT(bsp::selectFaultCode(false, false, false, false, false, false) == bsp::FaultCode::NONE);
+
+    // Non-blocking pulse patterns
+    EXPECT(bsp::diagOutput(bsp::FaultCode::NONE, 0).led_on && !bsp::diagOutput(bsp::FaultCode::NONE, 0).buzzer_on);
+    EXPECT(bsp::diagOutput(bsp::FaultCode::COUNTDOWN, 200).led_on && bsp::diagOutput(bsp::FaultCode::COUNTDOWN, 200).buzzer_on);
+    EXPECT(!bsp::diagOutput(bsp::FaultCode::COUNTDOWN, 700).led_on && !bsp::diagOutput(bsp::FaultCode::COUNTDOWN, 700).buzzer_on);
+    EXPECT(bsp::diagOutput(bsp::FaultCode::SAFETY_STOP, 50).led_on && !bsp::diagOutput(bsp::FaultCode::SAFETY_STOP, 50).buzzer_on);
+    EXPECT(bsp::diagOutput(bsp::FaultCode::SAFETY_STOP, 250).led_on);
+    EXPECT(!bsp::diagOutput(bsp::FaultCode::SAFETY_STOP, 500).led_on);
+
+    // Count exact number of pulses in one cycle for TOF_INIT_FAIL (4) & I2C_RECOVERY (3) & LOW_BATTERY (5)
+    auto countEdges = [](bsp::FaultCode code, uint32_t period_ms) {
+        int edges = 0; bool prev = false;
+        for (uint32_t ms = 0; ms < period_ms; ms += 10) {
+            bool cur = bsp::diagOutput(code, ms).led_on;
+            if (cur && !prev) edges++;
+            prev = cur;
+        }
+        return edges;
+    };
+    EXPECT(countEdges(bsp::FaultCode::I2C_RECOVERY, 2000) == 3);
+    EXPECT(countEdges(bsp::FaultCode::TOF_INIT_FAIL, 2000) == 4);
+    EXPECT(countEdges(bsp::FaultCode::LOW_BATTERY, 2500) == 5);
+
+    // 12.6 V across 100k/22k -> 2.272 V -> raw ADC ~2820
+    uint32_t mv = bsp::vbatAdcToMv(2820);
+    EXPECT(mv >= 12500 && mv <= 12700);
+}
+
+// 17. Test forward-progress speed estimate resets the stall timer (no false STALL while advancing)
+static void test_stall_timer_reset_on_forward_progress() {
+    SumoFSM fsm; uint32_t t = 0;
+    startMatch(fsm, 0b010, t);
+    t += 70;
+    feedToF(fsm, t, makeToF(TOF_FC, 150), 4);
+    EXPECT(fsm.state() == State::PUSH_RAM);
+
+    // 3000 ms of flat ToF but advancing at 300 mm/s: must never stall-break
+    for (int k = 0; k < 150; k++) {
+        t += 20;
+        FsmInput in = {};
+        in.now_ms = t;
+        in.raw_tof = makeToF(TOF_FC, 150);
+        in.fwd_speed_mm_s = 300;
+        fsm.tick(in);
+        EXPECT(fsm.state() == State::PUSH_RAM);
+    }
+    // Speed estimate drops to 0: stall breaks after STALL_TRIGGER_MS
+    uint32_t t0 = t;
+    while (fsm.state() == State::PUSH_RAM && (t - t0) < STALL_TRIGGER_MS + 100) {
+        t += 20;
+        FsmInput in = {};
+        in.now_ms = t;
+        in.raw_tof = makeToF(TOF_FC, 150);
+        in.fwd_speed_mm_s = 0;
+        fsm.tick(in);
+    }
+    EXPECT(fsm.state() == State::STALL_DEADLOCK_BREAK);
+    EXPECT((t - t0) >= STALL_TRIGGER_MS - 20 && (t - t0) <= STALL_TRIGGER_MS + 40);
+}
+
 int main() {
     RUN_TEST(test_bench_diag_locks_motors);
     RUN_TEST(test_all_7_opening_gambits);
@@ -477,6 +746,14 @@ int main() {
     RUN_TEST(test_anti_spectator_and_bearing_fusion);
     RUN_TEST(test_saturation_to_contact);
     RUN_TEST(test_p8_search_tiebreaker_bias);
+    RUN_TEST(test_tuned_mc_constants);
+    RUN_TEST(test_arc_flank_cut_and_arc_timing);
+    RUN_TEST(test_under_push_phase1_ml_mr_immunity);
+    RUN_TEST(test_under_push_consecutive_widening);
+    RUN_TEST(test_track_align_anti_orbit_throttle);
+    RUN_TEST(test_stall_trigger_1400ms_boundary);
+    RUN_TEST(test_bsp_hal_profiles_and_fault_codes);
+    RUN_TEST(test_stall_timer_reset_on_forward_progress);
 
     std::printf("\nSummary: %d passed, %d failed\n", g_passed, g_failed);
     return (g_failed == 0) ? 0 : 1;
