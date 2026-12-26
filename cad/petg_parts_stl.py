@@ -122,6 +122,93 @@ class ThermalShelfParams:
     m3_hole_d: float = 3.40
 
 
+@dataclass(frozen=True)
+class MotorClampParams:
+    center_x_mm: float = 60.0        # Drive axle X in robot frame
+    axle_z_mm: float = 35.0          # Drive axle Z in robot frame
+    bore_d_mm: float = 37.30         # Ø37.0 motor + 0.30 mm sliding fit
+    outer_r_mm: float = 20.65        # 2.0 mm radial wall around bore
+    base_x_min: float = 42.0         # 36 mm base X (4.0 mm past M3 centers)
+    base_x_max: float = 78.0
+    base_half_y: float = 21.0        # 42 mm Y span (covers ±17 mm hole pitch)
+    saddle_half_y: float = 10.0      # 20 mm wide central saddle (leaves ears clear)
+    base_z_bot: float = 7.70         # Sits on 24G GI floor top (7.0 + 0.7 mm)
+    base_z_top: float = 13.00        # 5.3 mm thick mounting flange
+    saddle_z_top: float = 36.50      # +1.5 mm wrap above axle centerline
+    hole_xs: Tuple[float, ...] = (46.0, 74.0)
+    hole_local_ys: Tuple[float, ...] = (-17.0, 17.0)  # Matches Y=±24, ±58 at cy=±41
+    m3_hole_d: float = 3.40
+    n_arc: int = 24
+
+
+@dataclass(frozen=True)
+class LiPoCradleParams:
+    center_x_mm: float = 100.0       # Matches GI Velcro slot X
+    pocket_x_mm: float = 34.60       # 34.0 + 0.6 mm (+0.3 mm/side fit)
+    pocket_y_mm: float = 105.60      # 105.0 + 0.6 mm (+0.3 mm/side fit)
+    firewall_thick_mm: float = 4.50  # Rear motor firewall rib (X=78.2..82.7)
+    firewall_half_y: float = 18.50   # Fits cleanly between motor clamps (Y=±20)
+    rear_wall_mm: float = 1.50       # Side rear wall behind clamps (X=81.2..82.7)
+    front_wall_mm: float = 2.00      # Front wall (X=117.3..119.3)
+    outer_half_y: float = 60.00      # Wraps GI Velcro slots at Y=±56
+    z_bot: float = 7.70              # Sits on GI baseplate floor top
+    floor_h: float = 2.00            # Floor top Z = 9.70
+    wall_h: float = 14.00            # Wall top Z = 23.70 (9.3 mm below Z=33 shelf)
+    velcro_slot_wh: Tuple[float, float] = (24.0, 4.0)
+    velcro_slot_ys: Tuple[float, ...] = (-56.0, 56.0)
+
+
+@dataclass(frozen=True)
+class RearPanelParams:
+    x_min: float = 10.0
+    x_max: float = 40.0
+    y_min: float = -66.0             # Clears drive wheels at Y=±74 by 8 mm
+    y_max: float = 66.0
+    z_bot: float = 50.0              # Base control plate Z=50..54
+    plate_h: float = 4.0
+    z_top: float = 84.0              # Flush protective KCD4 collar top
+    collar_half_y: float = 19.0      # 4 mm side walls around 30 mm pocket
+    kcd4_x_mm: float = 22.0          # Flush 22 x 30 mm KCD4 rocker pocket
+    kcd4_y_mm: float = 30.0
+    standoff_x_mm: float = 34.0      # Matches GI baseplate rear standoffs
+    standoff_ys: Tuple[float, ...] = (-62.0, 62.0)
+    m3_hole_d: float = 3.40
+
+
+@dataclass(frozen=True)
+class PlowGussetParams:
+    slope_deg: float = 20.0          # Passive front plow angle
+    plow_tip_x: float = 220.0
+    plow_tip_z: float = 2.0
+    plow_hole_s: float = 56.0        # Matches gi_sheet_patterns.py hole_from_lip_s
+    base_x_min: float = 158.5        # Clears FL/FR TCRT skirt (X<=157) by 1.5 mm
+    base_x_max: float = 185.0        # Supports plow past T-wing end (X=178)
+    slope_x_min: float = 160.0       # Flush with plow rear edge
+    slope_x_max: float = 176.0       # Leaves clean nut gap above base flange
+    base_z_bot: float = 7.70         # Sits on GI baseplate top
+    base_z_top: float = 12.20        # 4.5 mm base flange
+    slope_thick_mm: float = 4.20     # Perpendicular flange thickness
+    half_y: float = 17.0             # 34 mm wide (covers ±12 mm hole pitch)
+    web_half_y: float = 3.0          # 6 mm solid central triangular rib
+    wing_hole_x: float = 162.0       # Matches GI wing_plow_m4_xy
+    hole_local_ys: Tuple[float, ...] = (-12.0, 12.0)  # Matches Y=±80, ±104 at cy=±92
+    m4_hole_d: float = 4.40
+
+
+@dataclass(frozen=True)
+class FitCouponParams:
+    length_x: float = 35.0
+    width_y: float = 20.0
+    height_z: float = 8.0
+    chamfer_mm: float = 1.5          # +X orientation marker at (0,0) corner
+    d_bore_ds: Tuple[float, ...] = (6.20, 6.30, 6.40)
+    d_flat_depth_mm: float = 0.50
+    hex_afs: Tuple[float, ...] = (5.60, 5.70, 5.80)
+    col_xs: Tuple[float, ...] = (6.5, 17.5, 28.5)
+    d_row_y: float = 14.5
+    hex_row_y: float = 5.5
+
+
 # ---------------------------------------------------------------------------
 # Watertight 2-Manifold Mesh Engine
 # ---------------------------------------------------------------------------
@@ -1304,6 +1391,585 @@ def build_thermal_shelf(p: ThermalShelfParams = ThermalShelfParams()) -> Manifol
 
 
 # ---------------------------------------------------------------------------
+# Part 5: 37 mm Geared Motor Clamp Saddle (cad/petg_motor_clamp_37mm.stl)
+# ---------------------------------------------------------------------------
+
+def build_motor_clamp_37mm(p: MotorClampParams = MotorClampParams()) -> ManifoldMesh:
+    """Build Ø37.3 mm geared motor saddle clamp with z=35.0 mm axle centerline
+    and 4x Ø3.4 mm M3 baseplate pattern matching X=46,74 x Y=±24,±58.
+
+    Local frame: X=42..78 base (saddle arc 39.35..80.65), Y=-21..+21 (center at
+    robot Y=±41 mm), Z=7.7..36.5 mm (axle at exact Z=35.0 mm).
+    """
+    mesh = ManifoldMesh("petg_motor_clamp_37mm")
+
+    r_in = p.bore_d_mm * 0.5         # 18.65 mm
+    r_out = p.outer_r_mm             # 20.65 mm
+    cx, cz = p.center_x_mm, p.axle_z_mm
+    x0, x1 = p.base_x_min, p.base_x_max
+    yb0, yb1 = -p.base_half_y, p.base_half_y
+    ys0, ys1 = -p.saddle_half_y, p.saddle_half_y
+    zb0, zb1 = p.base_z_bot, p.base_z_top
+    zt = p.saddle_z_top
+
+    # Base outer perimeter in XY (CCW) with exact split vertices at Y=ys0 and Y=ys1
+    base_outer_xy = [
+        (x0, yb0), (x1, yb0), (x1, ys0), (x1, ys1), (x1, yb1), (x0, yb1), (x0, ys1), (x0, ys0)
+    ]
+    m3_holes_cw = [
+        circle_pts(hx, hy, p.m3_hole_d * 0.5, n=16, ccw=False)
+        for hx in p.hole_xs
+        for hy in p.hole_local_ys
+    ]
+
+    b_bot = [(mesh.add_vert(x, y, zb0), (x, y)) for x, y in base_outer_xy]
+    b_top = [(mesh.add_vert(x, y, zb1), (x, y)) for x, y in base_outer_xy]
+    h_bot = [[(mesh.add_vert(x, y, zb0), (x, y)) for x, y in h] for h in m3_holes_cw]
+    h_top = [[(mesh.add_vert(x, y, zb1), (x, y)) for x, y in h] for h in m3_holes_cw]
+
+    # Bottom cap (Z = zb0, -Z normal)
+    for a, b, c in triangulate_2d_with_holes(b_bot, h_bot):
+        mesh.add_tri(a, c, b)
+
+    # Outer side walls of baseplate (zb0 -> zb1)
+    nb = len(base_outer_xy)
+    for i in range(nb):
+        j = (i + 1) % nb
+        mesh.add_quad(b_bot[i][0], b_bot[j][0], b_top[j][0], b_top[i][0])
+
+    # 4x M3 through-hole walls
+    for bh, th in zip(h_bot, h_top):
+        m = len(bh)
+        for i in range(m):
+            j = (i + 1) % m
+            mesh.add_quad(bh[i][0], bh[j][0], th[j][0], th[i][0])
+
+    # Split base top caps (Z = zb1, +Z normal) — strictly outside saddle Y in [ys0..ys1]
+    neg_holes = [h_top[0], h_top[2]]  # (46, -17) and (74, -17)
+    pos_holes = [h_top[1], h_top[3]]  # (46, +17) and (74, +17)
+    ear_neg_ccw = [b_top[0], b_top[1], b_top[2], b_top[7]]
+    ear_pos_ccw = [b_top[6], b_top[3], b_top[4], b_top[5]]
+    for a, b, c in triangulate_2d_with_holes(ear_neg_ccw, neg_holes):
+        mesh.add_tri(a, b, c)
+    for a, b, c in triangulate_2d_with_holes(ear_pos_ccw, pos_holes):
+        mesh.add_tri(a, b, c)
+
+    # Saddle XZ cross-section (CCW in (X, Z) plane when viewed from -Y looking +Y):
+    # Starts at (x0, zb1) -> (x1, zb1) -> up right vertical side to arc join ->
+    # outer arc CW? No, CCW in (X, Z): right side goes UP (angle -asin -> +asin_top),
+    # top right ledge inward to bore, inner bore arc down & across to left top ledge,
+    # top left ledge outward to outer arc, left outer arc down to left vertical join,
+    # down to (x0, zb1).
+    dx_side = x1 - cx                                      # 18.0 mm
+    ang_out_join = -math.acos(min(1.0, dx_side / r_out))   # negative radians (~-0.512 rad)
+    ang_out_top = math.asin(min(1.0, (zt - cz) / r_out))   # small positive rad
+    ang_in_top = math.asin(min(1.0, (zt - cz) / r_in))
+
+    xz_pts: List[Vec2] = [(x0, zb1), (x1, zb1)]
+    # Right outer arc: angle from ang_out_join to ang_out_top
+    for k in range(p.n_arc // 2 + 1):
+        t = k / (p.n_arc // 2)
+        ang = ang_out_join + t * (ang_out_top - ang_out_join)
+        xz_pts.append((cx + r_out * math.cos(ang), cz + r_out * math.sin(ang)))
+    # Inner bore arc: from right top (ang_in_top) down through -pi/2 to left top (pi - ang_in_top)
+    ang_in_left = math.pi - ang_in_top
+    for k in range(p.n_arc + 1):
+        t = k / p.n_arc
+        ang = ang_in_top - t * (ang_in_top + math.pi + ang_in_top)
+        xz_pts.append((cx + r_in * math.cos(ang), cz + r_in * math.sin(ang)))
+    # Left outer arc: from (pi - ang_out_top) down to (pi - ang_out_join)
+    ang_out_l0 = math.pi - ang_out_top
+    ang_out_l1 = math.pi - ang_out_join
+    for k in range(p.n_arc // 2 + 1):
+        t = k / (p.n_arc // 2)
+        ang = ang_out_l0 + t * (ang_out_l1 - ang_out_l0)
+        xz_pts.append((cx + r_out * math.cos(ang), cz + r_out * math.sin(ang)))
+
+    # Ensure CCW in (X, Z) so normal points toward -Y for ys0 cap and +Y for ys1 cap
+    assert _poly_area2(xz_pts) > 0.0
+
+    # Reuse exact base vertices at (x0, zb1) and (x1, zb1) on ys0 and ys1 faces!
+    ring_s0: List[Tuple[int, Vec2]] = []
+    ring_s1: List[Tuple[int, Vec2]] = []
+    for idx, (px, pz) in enumerate(xz_pts):
+        if idx == 0:
+            v0, v1 = b_top[7][0], b_top[6][0]
+        elif idx == 1:
+            v0, v1 = b_top[2][0], b_top[3][0]
+        else:
+            v0 = mesh.add_vert(px, ys0, pz)
+            v1 = mesh.add_vert(px, ys1, pz)
+        ring_s0.append((v0, (px, pz)))
+        ring_s1.append((v1, (px, pz)))
+
+    # -Y end cap (normal -Y): viewing XZ from -Y has +X right, +Z up -> CCW gives (0, -1, 0) normal!
+    # Check cross product: (1,0,0) x (0,0,1) = (0, -1, 0). Correct!
+    for a, b, c in triangulate_2d_with_holes(ring_s0, []):
+        mesh.add_tri(a, b, c)
+    # +Y end cap (normal +Y): reverse winding
+    for a, b, c in triangulate_2d_with_holes(ring_s1, []):
+        mesh.add_tri(a, c, b)
+
+    # Extruded saddle walls between ys0 and ys1, SKIPPING edge 0->1 (bottom face joined into base!)
+    ns = len(xz_pts)
+    for i in range(1, ns):
+        j = (i + 1) % ns
+        # Going CCW in XZ from edge i to j, extruding toward +Y:
+        # tangent t=(dx,0,dz), extrusion e=(0,dy,0) -> t x e = (-dz*dy, 0, dx*dy) (inward)
+        # so e x t = (dz*dy, 0, -dx*dy) (outward) -> quad(s0[i], s1[i], s1[j], s0[j])
+        mesh.add_quad(ring_s0[i][0], ring_s1[i][0], ring_s1[j][0], ring_s0[j][0])
+
+    return mesh
+
+
+# ---------------------------------------------------------------------------
+# Part 6: 3S LiPo Quick-Swap Cradle + Firewall Rib (cad/petg_lipo_cradle.stl)
+# ---------------------------------------------------------------------------
+
+def build_lipo_cradle(p: LiPoCradleParams = LiPoCradleParams()) -> ManifoldMesh:
+    """Build 3S 2200 mAh LiPo cradle with 105.6x34.6 mm pocket, Velcro strap
+    slots aligned at X=100, Y=±56, and 4.5 mm motor firewall rib (X=78.2..82.7).
+    """
+    mesh = ManifoldMesh("petg_lipo_cradle")
+
+    px0 = p.center_x_mm - p.pocket_x_mm * 0.5  # 82.7
+    px1 = p.center_x_mm + p.pocket_x_mm * 0.5  # 117.3
+    py0 = -p.pocket_y_mm * 0.5                 # -52.8
+    py1 = p.pocket_y_mm * 0.5                  # +52.8
+
+    ox_rear = px0 - p.rear_wall_mm             # 81.2
+    ox_fw = px0 - p.firewall_thick_mm          # 78.2 (4.5 mm motor firewall rib!)
+    ox_front = px1 + p.front_wall_mm           # 119.3
+    oy0, oy1 = -p.outer_half_y, p.outer_half_y # -60.0 .. +60.0
+    fhy = p.firewall_half_y                    # 18.5
+
+    outer_ccw: List[Vec2] = [
+        (ox_rear, oy0), (ox_front, oy0), (ox_front, oy1), (ox_rear, oy1),
+        (ox_rear, fhy), (ox_fw, fhy), (ox_fw, -fhy), (ox_rear, -fhy),
+    ]
+    pocket_cw = rect_pts(px0, py0, px1, py1, ccw=False)
+
+    vw, vh = p.velcro_slot_wh
+    velcro_cw = [
+        rect_pts(p.center_x_mm - vw * 0.5, vy - vh * 0.5, p.center_x_mm + vw * 0.5, vy + vh * 0.5, ccw=False)
+        for vy in p.velcro_slot_ys
+    ]
+    # 2x floor cooling/weight-saving slots aligned with GI baseplate pockets
+    vent_cw = [
+        rect_pts(89.0, -42.0, 111.0, -8.0, ccw=False),
+        rect_pts(89.0, 8.0, 111.0, 42.0, ccw=False),
+    ]
+
+    z0 = p.z_bot                  # 7.7
+    z1 = p.z_bot + p.floor_h      # 9.7
+    z2 = z1 + p.wall_h            # 23.7
+
+    o_z0 = [(mesh.add_vert(x, y, z0), (x, y)) for x, y in outer_ccw]
+    o_z1 = [(mesh.add_vert(x, y, z1), (x, y)) for x, y in outer_ccw]
+    o_z2 = [(mesh.add_vert(x, y, z2), (x, y)) for x, y in outer_ccw]
+
+    v_z0 = [[(mesh.add_vert(x, y, z0), (x, y)) for x, y in s] for s in velcro_cw]
+    v_z2 = [[(mesh.add_vert(x, y, z2), (x, y)) for x, y in s] for s in velcro_cw]
+
+    vt_z0 = [[(mesh.add_vert(x, y, z0), (x, y)) for x, y in s] for s in vent_cw]
+    vt_z1 = [[(mesh.add_vert(x, y, z1), (x, y)) for x, y in s] for s in vent_cw]
+
+    pk_z1 = [(mesh.add_vert(x, y, z1), (x, y)) for x, y in pocket_cw]
+    pk_z2 = [(mesh.add_vert(x, y, z2), (x, y)) for x, y in pocket_cw]
+
+    # Bottom cap (Z=z0, -Z normal): outer minus [velcro, vents]
+    for a, b, c in triangulate_2d_with_holes(o_z0, v_z0 + vt_z0):
+        mesh.add_tri(a, c, b)
+
+    # Interior pocket floor top cap (Z=z1, +Z normal): pocket CCW minus vents
+    pk_z1_ccw = list(reversed(pk_z1))
+    for a, b, c in triangulate_2d_with_holes(pk_z1_ccw, vt_z1):
+        mesh.add_tri(a, b, c)
+
+    # Top wall rim cap (Z=z2, +Z normal): outer minus [pocket, velcro]
+    for a, b, c in triangulate_2d_with_holes(o_z2, [pk_z2] + v_z2):
+        mesh.add_tri(a, b, c)
+
+    def _wall(r0, r1):
+        m = len(r0)
+        for i in range(m):
+            j = (i + 1) % m
+            mesh.add_quad(r0[i][0], r0[j][0], r1[j][0], r1[i][0])
+
+    # Outer perimeter walls (z0->z1->z2)
+    _wall(o_z0, o_z1)
+    _wall(o_z1, o_z2)
+    # Pocket inner walls (z1->z2)
+    _wall(pk_z1, pk_z2)
+    # Velcro slot walls (full height z0->z2)
+    for b, t in zip(v_z0, v_z2):
+        _wall(b, t)
+    # Vent slot walls (floor height z0->z1)
+    for b, t in zip(vt_z0, vt_z1):
+        _wall(b, t)
+
+    return mesh
+
+
+# ---------------------------------------------------------------------------
+# Part 7: Rear Panel + Flush KCD4 Guard Collar (cad/petg_rear_panel_kcd4.stl)
+# ---------------------------------------------------------------------------
+
+def build_rear_panel_kcd4(p: RearPanelParams = RearPanelParams()) -> ManifoldMesh:
+    """Build top-rear safety & control deck with flush 22x30 mm KCD4 pocket
+    (Z=50..84), 4-pos DIP slot, start button bore, TSOP38238 IR window, piezo
+    buzzer mount, LED port, and 2x M3 standoff holes matching X=34, Y=±62.
+    """
+    mesh = ManifoldMesh("petg_rear_panel_kcd4")
+
+    x0, x1 = p.x_min, p.x_max
+    y0, y1 = p.y_min, p.y_max
+    yc0, yc1 = -p.collar_half_y, p.collar_half_y  # -19..+19
+    z0 = p.z_bot                                   # 50.0
+    z1 = p.z_bot + p.plate_h                       # 54.0
+    z2 = p.z_top                                   # 84.0
+
+    # KCD4 cutout centered at (25, 0): 22.0 x 30.0 mm
+    cx = (x0 + x1) * 0.5
+    kx0, kx1 = cx - p.kcd4_x_mm * 0.5, cx + p.kcd4_x_mm * 0.5  # 14..36
+    ky0, ky1 = -p.kcd4_y_mm * 0.5, p.kcd4_y_mm * 0.5           # -15..+15
+    kcd4_cw = rect_pts(kx0, ky0, kx1, ky1, ccw=False)
+
+    # Outer deck perimeter (CCW) explicitly split at Y=yc0, Y=yc1, and Y=46.5
+    # (Y=46.5 partitions left_wing holes into two simple 2-hole bands -> 0 bridge crossings)
+    y_split = 46.5
+    outer_ccw = [
+        (x0, y0), (x1, y0), (x1, yc0), (x1, yc1), (x1, y_split), (x1, y1),
+        (x0, y1), (x0, y_split), (x0, yc1), (x0, yc0),
+    ]
+
+    # Wing cutouts (CW) — right bay (Y < -19) and left bay (Y > +19 split at Y=46.5)
+    right_holes_cw = [
+        circle_pts(cx, -38.0, 6.20, n=20, ccw=False),                    # Piezo buzzer Ø12.4
+        circle_pts(cx, -52.0, 2.70, n=16, ccw=False),                    # LiPo alarm / LED Ø5.4
+        circle_pts(p.standoff_x_mm, p.standoff_ys[0], p.m3_hole_d * 0.5, n=16, ccw=False),  # M3 (34,-62)
+    ]
+    left_lo_cw = [
+        rect_pts(19.0, 26.0, 31.0, 34.0, ccw=False),                     # 4-pos DIP 12x8
+        circle_pts(cx, 42.5, 3.20, n=16, ccw=False),                     # Start button Ø6.4
+    ]
+    left_hi_cw = [
+        rect_pts(20.0, 48.0, 30.0, 58.0, ccw=False),                     # TSOP38238 10x10 window
+        circle_pts(p.standoff_x_mm, p.standoff_ys[1], p.m3_hole_d * 0.5, n=16, ccw=False),  # M3 (34,+62)
+    ]
+
+    o_z0 = [(mesh.add_vert(x, y, z0), (x, y)) for x, y in outer_ccw]
+    o_z1 = [(mesh.add_vert(x, y, z1), (x, y)) for x, y in outer_ccw]
+    k_z0 = [(mesh.add_vert(x, y, z0), (x, y)) for x, y in kcd4_cw]
+    k_z2 = [(mesh.add_vert(x, y, z2), (x, y)) for x, y in kcd4_cw]
+
+    rh_z0 = [[(mesh.add_vert(x, y, z0), (x, y)) for x, y in h] for h in right_holes_cw]
+    rh_z1 = [[(mesh.add_vert(x, y, z1), (x, y)) for x, y in h] for h in right_holes_cw]
+    ll_z0 = [[(mesh.add_vert(x, y, z0), (x, y)) for x, y in h] for h in left_lo_cw]
+    ll_z1 = [[(mesh.add_vert(x, y, z1), (x, y)) for x, y in h] for h in left_lo_cw]
+    lh_z0 = [[(mesh.add_vert(x, y, z0), (x, y)) for x, y in h] for h in left_hi_cw]
+    lh_z1 = [[(mesh.add_vert(x, y, z1), (x, y)) for x, y in h] for h in left_hi_cw]
+
+    # Bottom cap (Z=z0, -Z normal): right wing, collar, left-lo band, left-hi band
+    right_wing_b = [o_z0[0], o_z0[1], o_z0[2], o_z0[9]]
+    collar_b = [o_z0[9], o_z0[2], o_z0[3], o_z0[8]]
+    left_lo_b = [o_z0[8], o_z0[3], o_z0[4], o_z0[7]]
+    left_hi_b = [o_z0[7], o_z0[4], o_z0[5], o_z0[6]]
+    for a, b, c in triangulate_2d_with_holes(right_wing_b, rh_z0):
+        mesh.add_tri(a, c, b)
+    for a, b, c in triangulate_2d_with_holes(collar_b, [k_z0]):
+        mesh.add_tri(a, c, b)
+    for a, b, c in triangulate_2d_with_holes(left_lo_b, ll_z0):
+        mesh.add_tri(a, c, b)
+    for a, b, c in triangulate_2d_with_holes(left_hi_b, lh_z0):
+        mesh.add_tri(a, c, b)
+
+    # Top caps of wing decks (Z=z1, +Z normal)
+    right_wing_ccw = [o_z1[0], o_z1[1], o_z1[2], o_z1[9]]
+    left_lo_ccw = [o_z1[8], o_z1[3], o_z1[4], o_z1[7]]
+    left_hi_ccw = [o_z1[7], o_z1[4], o_z1[5], o_z1[6]]
+    for a, b, c in triangulate_2d_with_holes(right_wing_ccw, rh_z1):
+        mesh.add_tri(a, b, c)
+    for a, b, c in triangulate_2d_with_holes(left_lo_ccw, ll_z1):
+        mesh.add_tri(a, b, c)
+    for a, b, c in triangulate_2d_with_holes(left_hi_ccw, lh_z1):
+        mesh.add_tri(a, b, c)
+
+    def _wall(r0, r1):
+        m = len(r0)
+        for i in range(m):
+            j = (i + 1) % m
+            mesh.add_quad(r0[i][0], r0[j][0], r1[j][0], r1[i][0])
+
+    # Base outer walls (z0->z1)
+    _wall(o_z0, o_z1)
+    # Wing cutout walls (z0->z1)
+    for b, t in zip(rh_z0 + ll_z0 + lh_z0, rh_z1 + ll_z1 + lh_z1):
+        _wall(b, t)
+
+    # Raised protective KCD4 guard collar (Z=z1->z2), sharing exact vertices on o_z1
+    col_z1 = [o_z1[9], o_z1[2], o_z1[3], o_z1[8]]  # (x0,yc0),(x1,yc0),(x1,yc1),(x0,yc1)
+    col_z2 = [(mesh.add_vert(pt[0], pt[1], z2), pt) for _, pt in col_z1]
+    _wall(col_z1, col_z2)
+    # Inner KCD4 cutout shaft (full height z0->z2)
+    _wall(k_z0, k_z2)
+    # Collar top rim cap (Z=z2, +Z normal)
+    for a, b, c in triangulate_2d_with_holes(col_z2, [k_z2]):
+        mesh.add_tri(a, b, c)
+
+    return mesh
+
+
+# ---------------------------------------------------------------------------
+# Part 8: 20-deg Rigid Plow Corner Gusset (cad/petg_plow_gusset.stl)
+# ---------------------------------------------------------------------------
+
+def _clip_hole_to_slab(
+    hole_xy_z_fn,
+    cx: float,
+    cy: float,
+    r: float,
+    n: int = 16,
+) -> List[Vec3]:
+    return [hole_xy_z_fn(cx + r * math.cos(2.0 * math.pi * i / n), cy + r * math.sin(2.0 * math.pi * i / n)) for i in range(n)]
+
+
+def build_plow_gusset(p: PlowGussetParams = PlowGussetParams()) -> ManifoldMesh:
+    """Build 20.0 deg rigid triangular corner brace matching GI wing M4 holes
+    (X=162, Y=±80,±104) and GI front plow M4 holes (X=167.377, Y=±104, Z=21.153).
+
+    Local frame: centered at Y=0 (robot Y=±92 mm), X=158.5..185.0, Z=7.7..23.84 mm.
+    """
+    mesh = ManifoldMesh("petg_plow_gusset")
+
+    tan_a = math.tan(math.radians(p.slope_deg))
+    cos_a = math.cos(math.radians(p.slope_deg))
+    dz_slope = p.slope_thick_mm / cos_a  # 4.4695 mm vertical slice thickness
+
+    def z_top(x: float) -> float:
+        return p.plow_tip_z + (p.plow_tip_x - x) * tan_a
+
+    def z_sbot(x: float) -> float:
+        return z_top(x) - dz_slope
+
+    bx0, bx1 = p.base_x_min, p.base_x_max        # 158.5 .. 185.0
+    sx0, sx1 = p.slope_x_min, p.slope_x_max      # 160.0 .. 176.0
+    zb0, zb1 = p.base_z_bot, p.base_z_top        # 7.7 .. 12.2
+    hy = p.half_y                                # 17.0
+    wy = p.web_half_y                            # 3.0
+
+    # --- 1. Base mounting flange (Z = zb0..zb1), split cleanly at Y=±wy ---
+    base_outer = [
+        (bx0, -hy), (sx0, -hy), (sx1, -hy), (bx1, -hy),
+        (bx1, -wy), (bx1, wy), (bx1, hy),
+        (sx1, hy), (sx0, hy), (bx0, hy),
+        (bx0, wy), (bx0, -wy),
+    ]
+    # Vertical M4 wing holes at (162.0, -12.0) and (162.0, +12.0)
+    wing_neg_cw = circle_pts(p.wing_hole_x, p.hole_local_ys[0], p.m4_hole_d * 0.5, n=16, ccw=False)
+    wing_pos_cw = circle_pts(p.wing_hole_x, p.hole_local_ys[1], p.m4_hole_d * 0.5, n=16, ccw=False)
+
+    b_bot = [(mesh.add_vert(x, y, zb0), (x, y)) for x, y in base_outer]
+    b_top = [(mesh.add_vert(x, y, zb1), (x, y)) for x, y in base_outer]
+    wn_bot = [(mesh.add_vert(x, y, zb0), (x, y)) for x, y in wing_neg_cw]
+    wn_top = [(mesh.add_vert(x, y, zb1), (x, y)) for x, y in wing_neg_cw]
+    wp_bot = [(mesh.add_vert(x, y, zb0), (x, y)) for x, y in wing_pos_cw]
+    wp_top = [(mesh.add_vert(x, y, zb1), (x, y)) for x, y in wing_pos_cw]
+
+    # Bottom cap (Z=zb0, -Z normal)
+    for a, b, c in triangulate_2d_with_holes(b_bot, [wn_bot, wp_bot]):
+        mesh.add_tri(a, c, b)
+
+    # Outer walls of base flange (zb0->zb1)
+    nb = len(base_outer)
+    for i in range(nb):
+        j = (i + 1) % nb
+        mesh.add_quad(b_bot[i][0], b_bot[j][0], b_top[j][0], b_top[i][0])
+
+    # Vertical wing M4 hole walls
+    for bh, th in ((wn_bot, wn_top), (wp_bot, wp_top)):
+        m = len(bh)
+        for i in range(m):
+            j = (i + 1) % m
+            mesh.add_quad(bh[i][0], bh[j][0], th[j][0], th[i][0])
+
+    # Base top wing caps (Z=zb1, +Z normal) — strictly outside central web Y in [-wy..+wy]
+    b_right_ccw = [b_top[0], b_top[1], b_top[2], b_top[3], b_top[4], b_top[11]]
+    b_left_ccw = [b_top[10], b_top[5], b_top[6], b_top[7], b_top[8], b_top[9]]
+    for a, b, c in triangulate_2d_with_holes(b_right_ccw, [wn_top]):
+        mesh.add_tri(a, b, c)
+    for a, b, c in triangulate_2d_with_holes(b_left_ccw, [wp_top]):
+        mesh.add_tri(a, b, c)
+    # Small exposed rear lip cap inside web strip (X=bx0..sx0, Y=-wy..+wy)? No, web starts at bx0!
+    # Wait: base top inside web runs bx0..bx1 x [-wy..+wy], so web covers the FULL bx0..bx1!
+
+    # --- 2. Sloped 20-deg plow flange (X=sx0..sx1, Y=-hy..+hy, thickness perpendicular = 4.2 mm) ---
+    # Project 2D outline onto top plane z_top(x) and bottom plane z_sbot(x);
+    # vertical holes projected from plow M4 hole center (sx_h, ±12.0, z_top(sx_h)).
+    # For a clean bolt along plow normal n=(sin a, 0, cos a), center shifts slightly between
+    # top and bottom planes: dx = -dz_normal * sin(a) * cos(a) = -slope_thick * sin(a)!
+    sx_h = p.plow_tip_x - p.plow_hole_s * cos_a   # 167.377 mm
+    sin_a = math.sin(math.radians(p.slope_deg))
+    # True perpendicular hole rings on top plane and bottom plane:
+    # Center on top plane: (sx_h, y_h, z_top(sx_h))
+    # Center on bottom plane: (sx_h - slope_thick * sin_a, y_h, z_top(sx_h) - slope_thick * cos_a)
+    u_vec = (-cos_a, 0.0, sin_a)  # Tangent up-slope
+    v_vec = (0.0, 1.0, 0.0)       # Lateral +Y
+    n_vec = (sin_a, 0.0, cos_a)   # Outward normal (+Z,+X)
+
+    def _sloped_hole_rings(y_h: float, n_seg: int = 16):
+        r = p.m4_hole_d * 0.5
+        c_top = (sx_h, y_h, z_top(sx_h))
+        c_bot = (
+            c_top[0] - p.slope_thick_mm * n_vec[0],
+            c_top[1] - p.slope_thick_mm * n_vec[1],
+            c_top[2] - p.slope_thick_mm * n_vec[2],
+        )
+        # CW in (X, Y) plane: u_vec[0] = -cos_a flips X, so +angle yields CW in XY!
+        top_ring = []
+        bot_ring = []
+        for i in range(n_seg):
+            ang = 2.0 * math.pi * i / n_seg
+            du = r * math.cos(ang)
+            dv = r * math.sin(ang)
+            tx = c_top[0] + du * u_vec[0]
+            ty = c_top[1] + dv
+            tz = c_top[2] + du * u_vec[2]
+            bx = c_bot[0] + du * u_vec[0]
+            by = c_bot[1] + dv
+            bz = c_bot[2] + du * u_vec[2]
+            top_ring.append((mesh.add_vert(tx, ty, tz), (tx, ty)))
+            bot_ring.append((mesh.add_vert(bx, by, bz), (bx, by)))
+        return top_ring, bot_ring
+
+    pn_top, pn_bot = _sloped_hole_rings(p.hole_local_ys[0])
+    pp_top, pp_bot = _sloped_hole_rings(p.hole_local_ys[1])
+
+    # Sloped flange outer perimeter vertices (CCW in XY projection), split at Y=±wy:
+    s_xy = [
+        (sx0, -hy), (sx1, -hy), (sx1, -wy), (sx1, wy), (sx1, hy), (sx0, hy), (sx0, wy), (sx0, -wy)
+    ]
+    st = [(mesh.add_vert(x, y, z_top(x)), (x, y)) for x, y in s_xy]
+    sb = [(mesh.add_vert(x, y, z_sbot(x)), (x, y)) for x, y in s_xy]
+
+    # Top face of sloped flange (normal +n_vec, CCW in XY)
+    for a, b, c in triangulate_2d_with_holes(st, [pn_top, pp_top]):
+        mesh.add_tri(a, b, c)
+    # Underside wing faces of sloped flange (normal -n_vec, CW in XY) — strictly outside Y in [-wy..+wy]
+    sb_right_ccw = [sb[0], sb[1], sb[2], sb[7]]
+    sb_left_ccw = [sb[6], sb[3], sb[4], sb[5]]
+    for a, b, c in triangulate_2d_with_holes(sb_right_ccw, [pn_bot]):
+        mesh.add_tri(a, c, b)
+    for a, b, c in triangulate_2d_with_holes(sb_left_ccw, [pp_bot]):
+        mesh.add_tri(a, c, b)
+    # Perimeter side walls of sloped flange (sb -> st), skipping internal join edges
+    # i==2 (sx1, -wy..+wy) lies inside the central triangular web extending to bx1.
+    # Also skip i==6 (sx0, +wy..-wy) ONLY? No, sx0 rear face IS exposed above z_sbot!
+    ns = len(s_xy)
+    for i in range(ns):
+        if i == 2:
+            continue
+        j = (i + 1) % ns
+        mesh.add_quad(sb[i][0], sb[j][0], st[j][0], st[i][0])
+    # Plow-normal M4 hole walls (bot -> top)
+    for bh, th in ((pn_bot, pn_top), (pp_bot, pp_top)):
+        m = len(bh)
+        for i in range(m):
+            j = (i + 1) % m
+            mesh.add_quad(bh[i][0], bh[j][0], th[j][0], th[i][0])
+
+    # --- 3. Central rigid triangular web (Y=-wy..+wy), sharing EXACT vertex IDs ---
+    # Web XZ loop (CCW in XZ):
+    #   (bx0, zb1) -> (bx1, zb1) -> (bx1, z_top(bx1)) -> (sx1, z_top(sx1))
+    #   -> (sx1, z_sbot(sx1)) -> (sx0, z_sbot(sx0)) -> (sx0, z_top(sx0)) -> (bx0, z_top(bx0)? wait bx0<sx0!)
+    # Better: rear step of web starts at sx0=160.0 and bx0=158.5..160.0 is a 1.5 mm buttress up to zb1!
+    # Re-use exact vertices:
+    #   b_top[11]=(bx0,-wy,zb1), b_top[10]=(bx0,+wy,zb1)
+    #   b_top[4]=(bx1,-wy,zb1),  b_top[5]=(bx1,+wy,zb1)
+    #   sb[7]=(sx0,-wy,z_sbot(sx0)), sb[6]=(sx0,+wy,z_sbot(sx0))
+    #   sb[2]=(sx1,-wy,z_sbot(sx1)), sb[3]=(sx1,+wy,z_sbot(sx1))
+    #   st[2]=(sx1,-wy,z_top(sx1)),  st[3]=(sx1,+wy,z_top(sx1))
+    #   st[7]=(sx0,-wy,z_top(sx0)),  st[6]=(sx0,+wy,z_top(sx0))
+    w_bx1_top_r = mesh.add_vert(bx1, -wy, z_top(bx1))
+    w_bx1_top_l = mesh.add_vert(bx1, wy, z_top(bx1))
+    # Small flat rear ledge at (bx0..sx0, zb1) -> add small sloped rear buttress from (bx0, zb1) up to sb[7/6]
+    # Check base top inside web strip (X=bx0..bx1):
+    # Web side caps in XZ (CCW for -Y normal on Right face, reversed for +Y normal on Left face):
+    web_r = [
+        (b_top[11][0], (bx0, zb1)),
+        (b_top[4][0],  (bx1, zb1)),
+        (w_bx1_top_r,  (bx1, z_top(bx1))),
+        (st[2][0],     (sx1, z_top(sx1))),
+        (sb[2][0],     (sx1, z_sbot(sx1))),
+        (sb[7][0],     (sx0, z_sbot(sx0))),
+    ]
+    web_l = [
+        (b_top[10][0], (bx0, zb1)),
+        (b_top[5][0],  (bx1, zb1)),
+        (w_bx1_top_l,  (bx1, z_top(bx1))),
+        (st[3][0],     (sx1, z_top(sx1))),
+        (sb[3][0],     (sx1, z_sbot(sx1))),
+        (sb[6][0],     (sx0, z_sbot(sx0))),
+    ]
+    for a, b, c in triangulate_2d_with_holes(web_r, []):
+        mesh.add_tri(a, b, c)
+    for a, b, c in triangulate_2d_with_holes(web_l, []):
+        mesh.add_tri(a, c, b)
+
+    # Exposed web boundary walls (skipping edge 0->1 joined to base AND edge 4->5 joined to sloped flange!):
+    #   1->2: front nose vertical face (bx1, zb1 -> z_top(bx1))
+    #   2->3: front sloped top face (bx1 -> sx1 along z_top)
+    #   3->4: vertical step at sx1 (z_top(sx1) -> z_sbot(sx1)) — ALREADY emitted by sloped flange side wall!
+    #   5->0: rear angled edge (sx0, z_sbot(sx0) -> bx0, zb1)
+    mesh.add_quad(web_r[1][0], web_l[1][0], web_l[2][0], web_r[2][0])
+    mesh.add_quad(web_r[2][0], web_l[2][0], web_l[3][0], web_r[3][0])
+    mesh.add_quad(web_r[5][0], web_l[5][0], web_l[0][0], web_r[0][0])
+
+    return mesh
+
+
+# ---------------------------------------------------------------------------
+# Part 9: 15-Min DFM Fit Coupon (cad/petg_fit_coupon.stl)
+# ---------------------------------------------------------------------------
+
+def _hex_pts_cw(cx: float, cy: float, af: float) -> List[Vec2]:
+    """Regular hexagon CW with horizontal flats (top/bottom = cy ± af/2)."""
+    r = af / math.sqrt(3.0)
+    # Flat-top hexagon has vertices at angles 0, -60, -120, -180, -240, -300 deg (CW)
+    return [
+        (cx + r * math.cos(math.radians(-60.0 * k)), cy + r * math.sin(math.radians(-60.0 * k)))
+        for k in range(6)
+    ]
+
+
+def build_fit_coupon(p: FitCouponParams = FitCouponParams()) -> ManifoldMesh:
+    """Build 35x20x8 mm 15-min Makerspace tolerance gauge testing:
+      - Ø6.2 / Ø6.3 / Ø6.4 mm D-bores (0.50 mm flat depth)
+      - 5.6 / 5.7 / 5.8 mm across-flats captive M3 hex-nut traps
+    """
+    mesh = ManifoldMesh("petg_fit_coupon")
+    c = p.chamfer_mm
+    outer_ccw = [
+        (c, 0.0), (p.length_x, 0.0), (p.length_x, p.width_y), (0.0, p.width_y), (0.0, c)
+    ]
+    holes_cw: List[List[Vec2]] = []
+
+    # Top row: Ø6.2 / Ø6.3 / Ø6.4 mm D-bores (flat at +X)
+    for cx, d in zip(p.col_xs, p.d_bore_ds):
+        r = d * 0.5
+        x_flat = r - p.d_flat_depth_mm
+        ring_ccw = [(cx + px, p.d_row_y + py) for px, py in _d_bore_ring(r, x_flat, n_seg=32)]
+        holes_cw.append(list(reversed(ring_ccw)))
+
+    # Bottom row: 5.6 / 5.7 / 5.8 mm M3 hex-nut traps
+    for cx, af in zip(p.col_xs, p.hex_afs):
+        holes_cw.append(_hex_pts_cw(cx, p.hex_row_y, af))
+
+    extrude_prism_with_holes(mesh, outer_ccw, holes_cw, 0.0, p.height_z)
+    return mesh
+
+
+# ---------------------------------------------------------------------------
 # Pillow Orthographic Preview Renderer (--preview-png)
 # ---------------------------------------------------------------------------
 
@@ -1311,16 +1977,19 @@ def render_preview_png(meshes: Sequence[Tuple[ManifoldMesh, MeshReport]], out_pn
     """Render a 2x2 grid of shaded Top/Front/Iso orthographic projections via Pillow."""
     from PIL import Image, ImageDraw
 
-    W, H = 1600, 1100
+    W, H = 1800, 1380
     img = Image.new("RGB", (W, H), (248, 250, 252))
     draw = ImageDraw.Draw(img)
 
     # Title banner
     draw.rectangle([0, 0, W, 52], fill=(15, 23, 42))
-    draw.text((20, 16), "Yantra X Autonomous Akhada - Parametric PETG Parts Orthographic Verification Preview", fill=(255, 255, 255))
+    draw.text((20, 16), "Yantra X Autonomous Akhada - 9 Parametric PETG Parts Orthographic Verification Preview", fill=(255, 255, 255))
 
-    cell_w = W // 2
-    cell_h = (H - 52) // 2
+    n_parts = len(meshes)
+    cols = 3 if n_parts > 4 else 2
+    rows = math.ceil(n_parts / cols)
+    cell_w = W // cols
+    cell_h = (H - 52) // rows
 
     def project_view(
         mesh: ManifoldMesh,
@@ -1405,11 +2074,16 @@ def render_preview_png(meshes: Sequence[Tuple[ManifoldMesh, MeshReport]], out_pn
         (45, 160, 130),
         (90, 105, 125),
         (195, 115, 55),
+        (139, 92, 246),
+        (220, 80, 90),
+        (34, 150, 180),
+        (101, 163, 13),
+        (160, 110, 70),
     ]
 
     for idx, (mesh, rep) in enumerate(meshes):
-        col_i = idx % 2
-        row_i = idx // 2
+        col_i = idx % cols
+        row_i = idx // cols
         cx0 = col_i * cell_w + 12
         cy0 = 52 + row_i * cell_h + 12
         cx1 = (col_i + 1) * cell_w - 12
@@ -1483,6 +2157,11 @@ def generate_all(
     tof_p = ToFBezelParams()
     tcrt_p = TcrtSkirtParams()
     shelf_p = ThermalShelfParams()
+    clamp_p = MotorClampParams()
+    lipo_p = LiPoCradleParams()
+    rear_p = RearPanelParams()
+    gusset_p = PlowGussetParams()
+    coupon_p = FitCouponParams()
 
     specs = [
         (
@@ -1504,6 +2183,31 @@ def generate_all(
             build_thermal_shelf(shelf_p),
             out_dir / "petg_thermal_shelf.stl",
             ((82.0, -62.0, 33.0), (132.0, 62.0, 35.0)),
+        ),
+        (
+            build_motor_clamp_37mm(clamp_p),
+            out_dir / "petg_motor_clamp_37mm.stl",
+            ((39.35, -21.0, 7.7), (80.65, 21.0, 36.5)),
+        ),
+        (
+            build_lipo_cradle(lipo_p),
+            out_dir / "petg_lipo_cradle.stl",
+            ((78.2, -60.0, 7.7), (119.3, 60.0, 23.7)),
+        ),
+        (
+            build_rear_panel_kcd4(rear_p),
+            out_dir / "petg_rear_panel_kcd4.stl",
+            ((10.0, -66.0, 50.0), (40.0, 66.0, 84.0)),
+        ),
+        (
+            build_plow_gusset(gusset_p),
+            out_dir / "petg_plow_gusset.stl",
+            ((158.5, -17.0, 7.7), (185.0, 17.0, 23.84)),
+        ),
+        (
+            build_fit_coupon(coupon_p),
+            out_dir / "petg_fit_coupon.stl",
+            ((0.0, 0.0, 0.0), (35.0, 20.0, 8.0)),
         ),
     ]
 
