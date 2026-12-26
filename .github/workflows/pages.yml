@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'AaradhyaDT/autonomous-sumo'
+    if: github.repository == 'AaradhyaDT/planar-kinematics-lab'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -42,7 +42,7 @@ jobs:
           path: dist/site
 
   deploy:
-    if: github.repository == 'AaradhyaDT/autonomous-sumo'
+    if: github.repository == 'AaradhyaDT/planar-kinematics-lab'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
