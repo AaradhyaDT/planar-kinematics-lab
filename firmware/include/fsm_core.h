@@ -44,7 +44,7 @@ enum class State : uint8_t {
     SAFETY_STOP = 0,       // P0: Hardware kill / IR STOP / fault
     EDGE_ESCAPE,           // P1: Corner-aware white-line escape (FL/FR/ML/MR/BL/BR)
     UNDER_PUSH_ESCAPE,     // P2: Rear edge + close front opponent -> pivot peel
-    STALL_DEADLOCK_BREAK,  // P3: Sustained PUSH_RAM >= 1800 ms -> snap-back & cut
+    STALL_DEADLOCK_BREAK,  // P3: Sustained PUSH_RAM >= STALL_TRIGGER_MS -> snap-back & cut
     WAIT_START,            // P4: Boot calibration + 5 s countdown + DIP read
     BENCH_DIAG,            // DIP 111: Motors hard-disabled, telemetry only
     OPENING_GAMBIT,        // P5: One-shot pre-selected DIP 000..110 maneuver
@@ -120,6 +120,7 @@ struct FsmInput {
     bool          start_trigger = false; // Debounced button or IR start pulse/level
     bool          safety_stop   = false; // P0: hardware kill / IR STOP
     bool          reset_stop    = false; // Clear SAFETY_STOP back to WAIT_START
+    int16_t       fwd_speed_mm_s = 0;    // Optional forward-speed estimate (encoder/IMU); 0 = unavailable
 };
 
 // ---- Helper: Median of 3 ----
@@ -193,10 +194,18 @@ public:
                 }
             }
 
-            // Stage 2: Median-of-3 Temporal Filter
+            // Stage 2: Median-of-3 Temporal Filter across valid readings (sim/mc-report.md §5.4 #4)
+            // Stage-4 2-hit persistence rejects single-frame glints without 40-60 ms spin blind lag.
             hist_[i][hist_idx_[i]] = sample_valid ? cooked : TOF_INVALID_MM;
             hist_idx_[i] = static_cast<uint8_t>((hist_idx_[i] + 1) % 3);
-            uint16_t med = median3(hist_[i][0], hist_[i][1], hist_[i][2]);
+            uint16_t med = TOF_INVALID_MM;
+            if (hist_[i][0] < TOF_INVALID_MM &&
+                hist_[i][1] < TOF_INVALID_MM &&
+                hist_[i][2] < TOF_INVALID_MM) {
+                med = median3(hist_[i][0], hist_[i][1], hist_[i][2]);
+            } else if (sample_valid) {
+                med = cooked;
+            }
 
             // Immediate contact bypass when already close so wedge slam has 0 lag
             if (sat_contact && (med < TOF_PREV_CLOSE_MM || prev_close_[i])) {
@@ -251,11 +260,10 @@ public:
                           isFrontChClose(TOF_FL, TOF_UNDER_PUSH_MM) ||
                           isFrontChClose(TOF_FR, TOF_UNDER_PUSH_MM);
 
-        bool centered = (out.valid[TOF_FC] && (out.dist_mm[TOF_FC] <= TOF_CLOSE_RAM_MM || out.contact[TOF_FC])) ||
-                        (out.valid[TOF_FL] && out.valid[TOF_FR] &&
-                         (out.dist_mm[TOF_FL] <= TOF_CLOSE_RAM_MM || out.dist_mm[TOF_FR] <= TOF_CLOSE_RAM_MM)) ||
-                        (out.any_contact && fabsf(out.bearing_deg) <= 30.0f);
-        out.centered_close = centered && (fabsf(out.bearing_deg) <= 20.0f || out.valid[TOF_FC]);
+        bool centered = (out.any_valid && (out.best_mm <= TOF_CLOSE_RAM_MM || out.any_contact) &&
+                         fabsf(out.bearing_deg) <= 24.0f) ||
+                        (out.valid[TOF_FC] && (out.dist_mm[TOF_FC] <= TOF_CLOSE_RAM_MM || out.contact[TOF_FC]));
+        out.centered_close = centered;
 
         last_fused_ = out;
         return out;
@@ -331,6 +339,8 @@ public:
             }
             return MotorCmd::coastOff();
         }
+
+        fwd_speed_mm_s_ = in.fwd_speed_mm_s;
 
         // ---- Update 5-Stage ToF Filter ----
         uint16_t gate_mm = (now < post_edge_until_ms_) ? TOF_GATE_POST_EDGE_MM : TOF_GATE_NORMAL_MM;
@@ -485,16 +495,20 @@ private:
         }
         last_peel_ms_ = now;
 
-        // Choose peel direction away from triggered rear corner or toward freer side ToF
-        if (edge.br && !edge.bl) {
-            peel_right_ = false; // BR hit -> swing rear left (L=-30, R=+100)
+        // Choose peel direction away from triggered rear/front corner (matches sim_akhada.py)
+        if (edge.fl && !edge.fr) {
+            peel_right_ = true;  // FL on cliff -> turn right to pull left corner inward
+        } else if (edge.fr && !edge.fl) {
+            peel_right_ = false; // FR on cliff -> turn left to pull right corner inward
+        } else if (edge.br && !edge.bl) {
+            peel_right_ = false; // BR hit -> swing rear left (L=-15, R=+100)
         } else if (edge.bl && !edge.br) {
-            peel_right_ = true;  // BL hit -> swing rear right (L=+100, R=-30)
+            peel_right_ = true;  // BL hit -> swing rear right (L=+100, R=-15)
         } else {
-            // Both BL & BR: pick side with greater open ToF clearance
+            // Both BL & BR: peel left when SR >= SL, right when SL > SR (matches sim_akhada.py)
             uint16_t sl = tof.valid[TOF_SL] ? tof.dist_mm[TOF_SL] : TOF_INVALID_MM;
             uint16_t sr = tof.valid[TOF_SR] ? tof.dist_mm[TOF_SR] : TOF_INVALID_MM;
-            peel_right_ = (sr >= sl);
+            peel_right_ = (sl > sr);
         }
         enterState(State::UNDER_PUSH_ESCAPE, now);
     }
@@ -549,24 +563,24 @@ private:
                 return MotorCmd::drive(70, 70);
 
             case Gambit::ARC_FLANK_L:
-                if (dt >= GAMBIT_BLIND_MS && early_hit_100 &&
-                    (tof.valid[TOF_FC] || tof.valid[TOF_FR])) {
-                    enterState(State::TRACK_AND_ALIGN, now);
-                    return stepTrackAndAlign(tof, now);
-                }
-                if (dt < 420) return MotorCmd::drive(35, 95);
-                if (dt < 540) return MotorCmd::drive(90, -90); // Snap right toward center
+                // No early-exit on front ToF: avoids canceling flank cut into head-on wedge/rusher
+                if (dt < ARC_FLANK_CUT_MS)
+                    return MotorCmd::drive(-50, 100); // Tight initial cut off centerline
+                if (dt < ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS)
+                    return MotorCmd::drive(35, 95);   // Left-flank arc sweep
+                if (dt < ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS + 150)
+                    return MotorCmd::drive(95, -95);  // Snap right into exposed flank
                 enterState(State::SEARCH, now);
                 return stepSearch(tof, 0, now);
 
             case Gambit::ARC_FLANK_R:
-                if (dt >= GAMBIT_BLIND_MS && early_hit_100 &&
-                    (tof.valid[TOF_FC] || tof.valid[TOF_FL])) {
-                    enterState(State::TRACK_AND_ALIGN, now);
-                    return stepTrackAndAlign(tof, now);
-                }
-                if (dt < 420) return MotorCmd::drive(95, 35);
-                if (dt < 540) return MotorCmd::drive(-90, 90); // Snap left toward center
+                // No early-exit on front ToF: avoids canceling flank cut into head-on wedge/rusher
+                if (dt < ARC_FLANK_CUT_MS)
+                    return MotorCmd::drive(100, -50); // Tight initial cut off centerline
+                if (dt < ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS)
+                    return MotorCmd::drive(95, 35);   // Right-flank arc sweep
+                if (dt < ARC_FLANK_CUT_MS + ARC_FLANK_ARC_MS + 150)
+                    return MotorCmd::drive(-95, 95);  // Snap left into exposed flank
                 enterState(State::SEARCH, now);
                 return stepSearch(tof, 0, now);
 
@@ -661,18 +675,18 @@ private:
         // Widen peel if triggered >= 2 times consecutively
         uint32_t peel_ms = UNDER_PUSH_PEEL_MS + ((peel_consec_count_ >= 2) ? 100 : 0);
 
-        // Phase 1: Pivot-Juke (never reverse both wheels!)
+        // Phase 1: Pivot-Juke (never reverse both wheels; ML/MR side-edge blocked mid-peel)
         if (dt < peel_ms) {
-            return peel_right_ ? MotorCmd::drive(100, -30) : MotorCmd::drive(-30, 100);
+            return peel_right_ ? MotorCmd::drive(100, -15) : MotorCmd::drive(-15, 100);
         }
 
-        // Phase 2: Arc-break forward tangential slide past opponent flank
+        // Phase 2: Arc-break forward tangential slide past opponent flank (270 ms)
         if (edge.fl || edge.fr) {
             enterEdgeEscape(edge, now);
             return stepEdgeEscape(0, now);
         }
         if (dt < peel_ms + UNDER_PUSH_ARC_MS) {
-            return peel_right_ ? MotorCmd::drive(95, 55) : MotorCmd::drive(55, 95);
+            return peel_right_ ? MotorCmd::drive(100, 50) : MotorCmd::drive(50, 100);
         }
 
         if (tof.any_valid) {
@@ -684,17 +698,17 @@ private:
     }
 
     MotorCmd stepStallBreak(const FusedToF& tof, uint32_t dt, uint32_t now) {
-        // Phase 1: Snap-back (140 ms)
+        // Phase 1: Curved snap-back off opponent's wedge centerline (140 ms)
         if (dt < STALL_BACK_MS) {
-            return MotorCmd::drive(-85, -85);
+            return (stall_cut_dir_ > 0) ? MotorCmd::drive(-95, -35) : MotorCmd::drive(-35, -95);
         }
         // Phase 2: Cut angle 50-65 deg (160 ms)
         if (dt < STALL_BACK_MS + STALL_CUT_MS) {
-            return MotorCmd::drive(85 * stall_cut_dir_, -85 * stall_cut_dir_);
+            return MotorCmd::drive(95 * stall_cut_dir_, -95 * stall_cut_dir_);
         }
-        // Phase 3: Short flank surge (220 ms)
+        // Phase 3: Flank surge (220 ms)
         if (dt < STALL_BACK_MS + STALL_CUT_MS + STALL_SURGE_MS) {
-            return (stall_cut_dir_ > 0) ? MotorCmd::drive(90, 65) : MotorCmd::drive(65, 90);
+            return (stall_cut_dir_ > 0) ? MotorCmd::drive(100, 65) : MotorCmd::drive(65, 100);
         }
 
         if (tof.any_valid) {
@@ -707,7 +721,7 @@ private:
 
     MotorCmd stepPushRam(const FusedToF& tof, uint32_t dt, uint32_t now) {
         // Track target off-center or lost > 150 ms
-        bool centered_now = tof.any_valid && (fabsf(tof.bearing_deg) <= 25.0f || tof.any_contact);
+        bool centered_now = tof.any_valid && (fabsf(tof.bearing_deg) <= 35.0f || tof.any_contact);
         if (!centered_now) {
             if (!off_center_active_) {
                 off_center_active_ = true;
@@ -720,7 +734,7 @@ private:
             off_center_active_ = false;
         }
 
-        // Stall deadlock detection: flat distance (< 40 mm change) for >= 1800 ms
+        // Stall deadlock detection: flat distance (< 40 mm change) for >= STALL_TRIGGER_MS
         if (tof.any_valid) {
             int diff = static_cast<int>(tof.best_mm) - static_cast<int>(stall_ref_mm_);
             if (diff < 0) diff = -diff;
@@ -729,14 +743,20 @@ private:
                 stall_timer_ms_ = now;
             }
         }
+        // Forward progress (speed estimate above threshold) means not stalled: restart timer
+        if (fwd_speed_mm_s_ > STALL_PROGRESS_MM_S) {
+            stall_ref_mm_ = tof.any_valid ? tof.best_mm : stall_ref_mm_;
+            stall_timer_ms_ = now;
+        }
         if (now - stall_timer_ms_ >= STALL_TRIGGER_MS) {
             enterStallBreak(tof, now);
             return stepStallBreak(tof, 0, now);
         }
 
-        // Traction-managed full drive: ramp 80% -> 100% over 80 ms + +/-15% steering trim
-        int base = 80 + static_cast<int>((dt >= 80) ? 20 : (dt * 20 / 80));
-        int trim = static_cast<int>(clampf(tof.bearing_deg * 0.5f, -15.0f, 15.0f));
+        // Traction-managed full drive: ramp 85% -> 100% over 80 ms + +/-35% steering trim
+        constexpr float DEG_TO_RAD = 3.14159265f / 180.0f;
+        int base = 85 + static_cast<int>((dt >= 80) ? 15 : (dt * 15 / 80));
+        int trim = static_cast<int>(clampf(tof.bearing_deg * DEG_TO_RAD * 95.0f, -35.0f, 35.0f));
         return MotorCmd::drive(base + trim, base - trim);
     }
 
@@ -750,9 +770,12 @@ private:
             return stepSearch(tof, 0, now);
         }
         if (tof.any_valid) {
-            // Proportional steering: +/-65 deg -> +/-70% diff
-            float u_turn = clampf(tof.bearing_deg * (70.0f / 65.0f), -70.0f, 70.0f);
-            int base = (fabsf(tof.bearing_deg) < 15.0f) ? 85 : 65;
+            // Proportional steering: KP_STEER_RAD (0.617 rad^-1) x 1.25 gain, clamped +/-85%
+            // Base throttle: 90% (<15 deg), 55% (15..32 deg), ALIGN_THROTTLE_PCT=12% (>32 deg)
+            constexpr float DEG_TO_RAD = 3.14159265f / 180.0f;
+            float u_turn = clampf(tof.bearing_deg * DEG_TO_RAD * KP_STEER_RAD * 125.0f, -85.0f, 85.0f);
+            float abs_b = fabsf(tof.bearing_deg);
+            int base = (abs_b < 15.0f) ? 90 : ((abs_b > ALIGN_HIGH_ERR_DEG) ? ALIGN_THROTTLE_PCT : 55);
             int turn = static_cast<int>(u_turn);
             return MotorCmd::drive(base + turn, base - turn);
         }
@@ -761,17 +784,21 @@ private:
     }
 
     MotorCmd stepSearch(const FusedToF& tof, uint32_t dt, uint32_t now) {
+        bool tiebreaker = (now - match_start_ms_) >= TIEBREAKER_BIAS_MS;
+
+        // Post-edge inward center-reclaim step: move back toward Dohyo center before resuming sweep
+        // unless a close opponent is already inside the tightened post-edge gate (850 mm).
+        if ((now < post_edge_until_ms_) && dt < (tiebreaker ? 150u : 220u)) {
+            if (!tof.persistent_target || tof.best_mm > TOF_GATE_POST_EDGE_MM) {
+                int v = tiebreaker ? 60 : 75;
+                return MotorCmd::drive(v, v);
+            }
+        }
+
         // Stage 4 persistence gate: require 2 consecutive valid hits within 60 ms
         if (tof.persistent_target) {
             enterState(State::TRACK_AND_ALIGN, now);
             return stepTrackAndAlign(tof, now);
-        }
-
-        bool tiebreaker = (now - match_start_ms_) >= TIEBREAKER_BIAS_MS;
-
-        // Post-edge inward bias in tie-breaker mode (> 90 s): drive 150 ms inward first
-        if (tiebreaker && (now < post_edge_until_ms_) && dt < 150) {
-            return MotorCmd::drive(60, 60);
         }
 
         // Sweep + step pattern (shorter forward step in tie-breaker to camp near center)
@@ -811,6 +838,7 @@ private:
     int8_t   stall_cut_dir_      = 1;
 
     int8_t   autoscan_dir_       = 1;
+    int16_t  fwd_speed_mm_s_     = 0;
 
     ToFFilter tof_filter_        = {};
 };

@@ -33,15 +33,24 @@ constexpr int      EDGE_BLACK_DEBOUNCE  = 5;     // 5 ms hysteresis return
 constexpr int      EDGE_DELTA_OFFSET    = 450;   // Raw 12-bit ADC counts
 
 // ---- FSM Timings (200 RPM, 70 mm wheel, W_t = 188 mm) ----
+// Tuned against sim/mc-report.md §5.3-§5.4 (--trials 100 --seed 42)
 constexpr uint32_t EDGE_BRAKE_MS        = 60;
 constexpr uint32_t EDGE_REVERSE_MS      = 200;
 constexpr uint32_t EDGE_SPIN_MS         = 350;   // 110-140 deg (~308-392 ms loaded)
 constexpr uint32_t REAR_SURGE_MS        = 180;
-constexpr uint32_t UNDER_PUSH_PEEL_MS   = 180;
-constexpr uint32_t UNDER_PUSH_ARC_MS    = 220;
-constexpr uint32_t STALL_TRIGGER_MS     = 1800;  // Prevents 20 s immobilization fault
+constexpr uint32_t UNDER_PUSH_PEEL_MS   = 130;   // Asymmetric pivot-juke w/ ML/MR immunity
+constexpr uint32_t UNDER_PUSH_ARC_MS    = 270;   // Tangential forward arc-break
+constexpr uint32_t STALL_TRIGGER_MS     = 1400;  // Prevents 20 s immobilization fault
 constexpr uint32_t STALL_BACK_MS        = 140;
 constexpr uint32_t STALL_CUT_MS         = 160;
 constexpr uint32_t STALL_SURGE_MS       = 220;
 constexpr uint32_t TARGET_LOST_MS       = 250;
 constexpr uint32_t TIEBREAKER_BIAS_MS   = 90000; // Tighten center bias after 1:30
+constexpr int16_t  STALL_PROGRESS_MM_S  = 140;   // Forward speed above this resets stall timer (needs speed estimate)
+
+// ---- Opening Flank & Alignment Tuning (sim/mc-report.md §5.3-§5.4) ----
+constexpr uint32_t ARC_FLANK_CUT_MS     = 140;   // Initial tight cut off centerline
+constexpr uint32_t ARC_FLANK_ARC_MS     = 280;   // Flank arc sweep duration
+constexpr float    ALIGN_HIGH_ERR_DEG   = 32.0f; // Anti-orbit throttle angle threshold
+constexpr int8_t   ALIGN_THROTTLE_PCT   = 12;    // Forward base PWM when |bearing| > 32 deg
+constexpr float    KP_STEER_RAD         = 0.617f;// Maps +/-65 deg -> +/-70% diff PWM
