@@ -33,9 +33,9 @@
       --accent: #38bdf8;
       --accent-dim: rgba(56, 189, 248, 0.16);
       --amber: #f59e0b;
+      --gold: #eab308;
       --green: #22c55e;
       --red: #ef4444;
-      --purple: #a78bfa;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
@@ -432,9 +432,119 @@
     .log-entry.good { color: var(--green); }
     .log-entry.info { color: var(--accent); }
 
+    button:focus-visible,
+    select:focus-visible,
+    input[type="range"]:focus-visible,
+    input[type="checkbox"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button:disabled,
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .timeline-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .mode-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--panel-elev);
+    }
+
+    .mode-pill.replay {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .mode-pill.live {
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .timeline-track-wrap {
+      flex: 1 1 180px;
+      min-width: 140px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    #timeline-states {
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      display: block;
+      background: #0d1117;
+      cursor: default;
+    }
+
+    .timeline-readout {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .export-group {
+      display: inline-flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .export-group button {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
     .hint {
       font-size: 11px;
       color: var(--muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
@@ -488,6 +598,24 @@
           <div class="stat-val" id="t-pwm">+0% / +0%</div>
         </div>
       </div>
+
+      <section class="timeline-card" aria-label="Match replay timeline and telemetry export">
+        <div class="timeline-row">
+          <span class="timeline-label">
+            Timeline
+            <span id="tl-mode" class="mode-pill">READY</span>
+          </span>
+          <div class="timeline-track-wrap">
+            <canvas id="timeline-states" height="5" aria-hidden="true"></canvas>
+            <input type="range" id="timeline-scrub" min="0" max="0" step="1" value="0" aria-label="Match timeline scrubber" aria-valuetext="0.00 seconds" disabled />
+          </div>
+          <span class="timeline-readout" id="timeline-readout">00.00 / 00.00s (0)</span>
+          <div class="export-group">
+            <button type="button" id="btn-exp-json" aria-label="Export telemetry as JSON">Export JSON</button>
+            <button type="button" id="btn-exp-csv" aria-label="Export telemetry as CSV">Export CSV</button>
+          </div>
+        </div>
+      </section>
     </div>
 
     <aside class="panel">
@@ -618,9 +746,29 @@
         { x: -95, y: -115, r: 9 },
       ];
 
+      // === Wave-3 Tuned FSM Constants (synced to firmware/include/config_tuning.h) ===
+      const EDGE_BRAKE_MS = 60;
+      const EDGE_REVERSE_MS = 200;
+      const EDGE_SPIN_MS = 350;
+      const REAR_SURGE_MS = 180;
+      const UNDER_PUSH_PEEL_MS = 130;
+      const UNDER_PUSH_ARC_MS = 270;
+      const STALL_TRIGGER_MS = 1400;
+      const STALL_BACK_MS = 140;
+      const STALL_CUT_MS = 160;
+      const STALL_SURGE_MS = 220;
+      const ARC_FLANK_CUT_MS = 140;
+      const ARC_FLANK_ARC_MS = 280;
+      const ARC_FLANK_SNAP_MS = 150;
+      const ALIGN_HIGH_ERR_DEG = 32.0;
+      const ALIGN_THROTTLE_PCT = 12;
+      const KP_STEER_RAD = 0.617;
+      const TELEMETRY_STRIDE = 10;     // 20 Hz recording (every 50 ms at 200 Hz physics)
+      const MAX_TELEMETRY_FRAMES = 3000;
+
       const STATE_COLORS = {
         WAIT_START: "#8b98a8",
-        OPENING_GAMBIT: "#a78bfa",
+        OPENING_GAMBIT: "#eab308",
         SEARCH: "#38bdf8",
         TRACK_AND_ALIGN: "#22d3ee",
         PUSH_RAM: "#22c55e",
@@ -645,6 +793,13 @@
       const elTToF = document.getElementById("t-tof");
       const elTDist = document.getElementById("t-dist");
       const elTPwm = document.getElementById("t-pwm");
+      const elTlScrub = document.getElementById("timeline-scrub");
+      const elTlReadout = document.getElementById("timeline-readout");
+      const elTlMode = document.getElementById("tl-mode");
+      const elTlStates = document.getElementById("timeline-states");
+      const tlStatesCtx = elTlStates.getContext("2d");
+      const elExpJson = document.getElementById("btn-exp-json");
+      const elExpCsv = document.getElementById("btn-exp-csv");
 
       const elGambit = document.getElementById("sel-gambit");
       const elOpp = document.getElementById("sel-opp");
@@ -738,7 +893,12 @@
           stallPrevD: 999,
           stallDir: 1,
           underPushStreak: 0,
+          lastPeelT: -10,
           escDir: 1,
+          escLatchRear: false,
+          escLatchSideOnly: false,
+          escLatchFL: false,
+          escLatchFR: false,
           // Sensors
           tcrtCnt: [0, 0, 0, 0, 0, 0],
           tcrt: [false, false, false, false, false, false],
@@ -777,6 +937,7 @@
         const opp = localCfg.opp === "none" ? null : makeBot(ox, oy, ot, false);
         return {
           t: 0,
+          ticks: 0,
           running: false,
           ended: false,
           result: null, // "win" | "loss" | "draw"
@@ -876,7 +1037,6 @@
 
         // Closest valid front ToF & weighted bearing
         let minFront = Infinity, minAny = Infinity, wSum = 0, aSum = 0, validCnt = 0;
-        let leftClear = 0, rightClear = 0;
         for (let i = 0; i < 5; i++) {
           if (h.tofValid[i]) {
             validCnt++;
@@ -886,10 +1046,11 @@
             aSum += w * TOF_ANGLES_DEG[i];
             if (d < minAny) minAny = d;
             if (i >= 1 && i <= 3 && d < minFront) minFront = d;
-            if (i >= 3) leftClear += 1 / Math.max(d, 10);
-            if (i <= 1) rightClear += 1 / Math.max(d, 10);
           }
         }
+        // Raw SL/SR clearance (cm) matching C++ enterUnderPush / enterStallBreak
+        const slCm = h.tofValid[4] ? h.tofRaw[4] : 200.0;
+        const srCm = h.tofValid[0] ? h.tofRaw[0] : 200.0;
         const bearingDeg = wSum > 0 ? aSum / wSum : 0;
         const hasTarget = validCnt > 0 && h.tofConsec >= 2;
         const centered = h.tofValid[2] || (h.tofValid[1] && h.tofValid[3]) || Math.abs(bearingDeg) < 16;
@@ -898,15 +1059,31 @@
         const rpmScale = 200 / sim.cfg.rpm; // adjust spin/turn durations cleanly if 300 RPM selected
         h.braking = false;
 
+        // Reversing in EDGE_ESCAPE (after active brake) with rear edge triggers P2 UNDER_PUSH_ESCAPE
+        const reversingInEdge = (h.state === "EDGE_ESCAPE") &&
+          !h.escLatchRear && !h.escLatchSideOnly &&
+          (h.stateT >= EDGE_BRAKE_MS / 1000);
+
         // --- P2: UNDER_PUSH_ESCAPE (Rear cliff + close front opponent trap!) ---
-        if (rearEdge && minFront <= 18.0 && h.state !== "UNDER_PUSH_ESCAPE") {
-          h.underPushStreak++;
-          h.escDir = BR ? 1 : BL ? -1 : (leftClear < rightClear ? 1 : -1);
+        if (rearEdge && (minFront <= 18.0 || reversingInEdge) && h.state !== "UNDER_PUSH_ESCAPE") {
+          if (sim.t - h.lastPeelT <= 1.5) h.underPushStreak = Math.min(10, h.underPushStreak + 1);
+          else h.underPushStreak = 1;
+          h.lastPeelT = sim.t;
+          // escDir: +1 = peel left (L=-15%, R=+100%), -1 = peel right (L=+100%, R=-15%)
+          if (FL && !FR) h.escDir = -1;
+          else if (FR && !FL) h.escDir = 1;
+          else if (BR && !BL) h.escDir = 1;
+          else if (BL && !BR) h.escDir = -1;
+          else h.escDir = slCm > srCm ? -1 : 1;
           setHeroState(sim, h, "UNDER_PUSH_ESCAPE",
-            `UNDER_PUSH_ESCAPE — Rear ${BL ? "BL" : ""}${BR ? "BR" : ""} + front ${minFront.toFixed(0)}cm (no reverse!)`, "danger");
+            `UNDER_PUSH_ESCAPE — Rear ${BL ? "BL" : ""}${BR ? "BR" : ""} + front ${Number.isFinite(minFront) ? minFront.toFixed(0) + "cm" : "rev"} (no reverse!)`, "danger");
         }
-        // --- P1: EDGE_ESCAPE (Highest normal priority) ---
+        // --- P1: EDGE_ESCAPE (Highest normal priority; ML/MR blocked mid-UNDER_PUSH_ESCAPE) ---
         else if (frontEdge && h.state !== "EDGE_ESCAPE" && h.state !== "UNDER_PUSH_ESCAPE") {
+          h.escLatchRear = false;
+          h.escLatchSideOnly = !FL && !FR && (ML || MR);
+          h.escLatchFL = FL;
+          h.escLatchFR = FR;
           if (FL && !FR) h.escDir = -1;       // spin right
           else if (FR && !FL) h.escDir = 1;   // spin left
           else if (ML && !MR) h.escDir = -1;
@@ -917,6 +1094,10 @@
         }
         // Solo rear edge (not being pushed) -> burst forward!
         else if (rearEdge && minFront > 18.0 && h.state !== "EDGE_ESCAPE" && h.state !== "UNDER_PUSH_ESCAPE") {
+          h.escLatchRear = true;
+          h.escLatchSideOnly = false;
+          h.escLatchFL = false;
+          h.escLatchFR = false;
           h.escDir = 0; // forward burst
           setHeroState(sim, h, "EDGE_ESCAPE", `EDGE_ESCAPE — Rear ${BL ? "BL" : ""}${BR ? "BR" : ""} burst FWD`, "warn");
         }
@@ -943,13 +1124,21 @@
             } else if (g === "010") { // CENTER_PROBE
               h.targetL = 0.7; h.targetR = 0.7;
               if (h.stateT >= 0.35 * rpmScale) setHeroState(sim, h, "SEARCH");
-            } else if (g === "011") { // ARC_FLANK_L
-              if (h.stateT < 0.42 * rpmScale) { h.targetL = 0.35; h.targetR = 0.95; }
-              else if (h.stateT < 0.54 * rpmScale) { h.targetL = 0.85; h.targetR = -0.85; }
+            } else if (g === "011") { // ARC_FLANK_L (140 ms tight cut -> 280 ms arc -> 150 ms snap)
+              const tCut = (ARC_FLANK_CUT_MS / 1000) * rpmScale;
+              const tArc = tCut + (ARC_FLANK_ARC_MS / 1000) * rpmScale;
+              const tSnap = tArc + (ARC_FLANK_SNAP_MS / 1000) * rpmScale;
+              if (h.stateT < tCut) { h.targetL = -0.50; h.targetR = 1.00; }
+              else if (h.stateT < tArc) { h.targetL = 0.35; h.targetR = 0.95; }
+              else if (h.stateT < tSnap) { h.targetL = 0.95; h.targetR = -0.95; }
               else setHeroState(sim, h, "SEARCH");
-            } else if (g === "100") { // ARC_FLANK_R
-              if (h.stateT < 0.42 * rpmScale) { h.targetL = 0.95; h.targetR = 0.35; }
-              else if (h.stateT < 0.54 * rpmScale) { h.targetL = -0.85; h.targetR = 0.85; }
+            } else if (g === "100") { // ARC_FLANK_R (140 ms tight cut -> 280 ms arc -> 150 ms snap)
+              const tCut = (ARC_FLANK_CUT_MS / 1000) * rpmScale;
+              const tArc = tCut + (ARC_FLANK_ARC_MS / 1000) * rpmScale;
+              const tSnap = tArc + (ARC_FLANK_SNAP_MS / 1000) * rpmScale;
+              if (h.stateT < tCut) { h.targetL = 1.00; h.targetR = -0.50; }
+              else if (h.stateT < tArc) { h.targetL = 0.95; h.targetR = 0.35; }
+              else if (h.stateT < tSnap) { h.targetL = -0.95; h.targetR = 0.95; }
               else setHeroState(sim, h, "SEARCH");
             } else if (g === "101") { // MATADOR_COUNTER
               if (h.stateT < 0.28 * rpmScale) { h.targetL = -0.80; h.targetR = -0.20; }
@@ -1001,8 +1190,9 @@
               setHeroState(sim, h, "PUSH_RAM", `PUSH_RAM @ ${minFront.toFixed(0)}cm`, "good");
               return;
             }
-            const uTurn = clamp(bearingDeg / 65.0, -1, 1) * 0.75;
-            const base = Math.abs(bearingDeg) < 18 ? 0.85 : 0.62;
+            const uTurn = clamp((bearingDeg * Math.PI / 180) * KP_STEER_RAD * 1.25, -0.85, 0.85);
+            const absB = Math.abs(bearingDeg);
+            const base = absB < 15.0 ? 0.90 : (absB > ALIGN_HIGH_ERR_DEG ? ALIGN_THROTTLE_PCT / 100 : 0.55);
             h.targetL = clamp(base - uTurn, -1, 1);
             h.targetR = clamp(base + uTurn, -1, 1);
             break;
@@ -1030,37 +1220,43 @@
               h.stallTimer = 0;
               h.stallPrevD = minFront;
             }
-            if (h.stallTimer >= 1.80) {
+            if (h.stallTimer >= STALL_TRIGGER_MS / 1000) {
               h.stallTimer = 0;
-              h.stallDir = -h.stallDir;
-              setHeroState(sim, h, "STALL_DEADLOCK_BREAK", "STALL_DEADLOCK_BREAK (1.8s stalemate)", "warn");
+              if (slCm > srCm + 10.0) h.stallDir = 1;       // cut left
+              else if (srCm > slCm + 10.0) h.stallDir = -1; // cut right
+              else h.stallDir = -h.stallDir;
+              setHeroState(sim, h, "STALL_DEADLOCK_BREAK",
+                `STALL_DEADLOCK_BREAK (${(STALL_TRIGGER_MS / 1000).toFixed(1)}s stalemate)`, "warn");
             }
             break;
           }
 
           case "EDGE_ESCAPE": {
+            const tBrake = EDGE_BRAKE_MS / 1000;
+            const tRev = tBrake + EDGE_REVERSE_MS / 1000;
+            const tSpin = tRev + (EDGE_SPIN_MS / 1000) * rpmScale;
             if (h.escDir === 0) {
               // Rear-only white line burst forward
               h.targetL = 0.85; h.targetR = 0.85;
-              if (h.stateT >= 0.18) {
+              if (h.stateT >= REAR_SURGE_MS / 1000) {
                 h.postEdgeGate = 0.60;
                 setHeroState(sim, h, "SEARCH");
               }
               break;
             }
-            if (h.stateT < 0.06) {
+            if (h.stateT < tBrake) {
               // Phase 1: Active dynamic short-brake
               h.targetL = 0; h.targetR = 0;
               h.braking = true;
-            } else if (h.stateT < 0.26) {
+            } else if (h.stateT < tRev) {
               // Phase 2: Curved/straight reverse away from line
-              if (FL && !FR) { h.targetL = -0.85; h.targetR = -0.55; }
-              else if (FR && !FL) { h.targetL = -0.55; h.targetR = -0.85; }
+              if (h.escLatchFL && !h.escLatchFR) { h.targetL = -0.85; h.targetR = -0.55; }
+              else if (h.escLatchFR && !h.escLatchFL) { h.targetL = -0.55; h.targetR = -0.85; }
               else { h.targetL = -0.80; h.targetR = -0.80; }
-            } else if (h.stateT < (0.26 + 0.34 * rpmScale)) {
+            } else if (h.stateT < tSpin) {
               // Phase 3: Spin inward (~120 deg)
-              h.targetL = -0.90 * h.escDir;
-              h.targetR = 0.90 * h.escDir;
+              h.targetL = -0.85 * h.escDir;
+              h.targetR = 0.85 * h.escDir;
             } else {
               h.postEdgeGate = 0.60;
               h.underPushStreak = 0;
@@ -1070,13 +1266,31 @@
           }
 
           case "UNDER_PUSH_ESCAPE": {
-            // Never reverse! Pivot-juke + tangential peel forward
-            if (h.stateT < 0.18) {
-              h.targetL = h.escDir > 0 ? -0.35 : 1.0;
-              h.targetR = h.escDir > 0 ? 1.0 : -0.35;
-            } else if (h.stateT < 0.40) {
-              h.targetL = h.escDir > 0 ? 0.55 : 0.95;
-              h.targetR = h.escDir > 0 ? 0.95 : 0.55;
+            // Widen peel by +100 ms on consecutive triggers within 1.5 s
+            const peelS = (UNDER_PUSH_PEEL_MS + (h.underPushStreak >= 2 ? 100 : 0)) / 1000;
+            const arcS = peelS + UNDER_PUSH_ARC_MS / 1000;
+            // Phase 1: Pivot-Juke (never reverse both wheels; ML/MR & FL/FR blocked mid-peel)
+            if (h.stateT < peelS) {
+              h.targetL = h.escDir > 0 ? -0.15 : 1.00;
+              h.targetR = h.escDir > 0 ? 1.00 : -0.15;
+              break;
+            }
+            // Phase 2: FL/FR re-enabled; ML/MR still ignored during tangential arc-break
+            if (FL || FR) {
+              h.escLatchRear = false;
+              h.escLatchSideOnly = false;
+              h.escLatchFL = FL;
+              h.escLatchFR = FR;
+              if (FL && !FR) h.escDir = -1;
+              else if (FR && !FL) h.escDir = 1;
+              else h.escDir = h.lastSeenSide >= 0 ? 1 : -1;
+              setHeroState(sim, h, "EDGE_ESCAPE",
+                `EDGE_ESCAPE — ${FL ? "FL " : ""}${FR ? "FR " : ""} (post-peel)`, "warn");
+              break;
+            }
+            if (h.stateT < arcS) {
+              h.targetL = h.escDir > 0 ? 0.50 : 1.00;
+              h.targetR = h.escDir > 0 ? 1.00 : 0.50;
             } else {
               h.postEdgeGate = 0.50;
               setHeroState(sim, h, hasTarget ? "TRACK_AND_ALIGN" : "SEARCH");
@@ -1085,13 +1299,18 @@
           }
 
           case "STALL_DEADLOCK_BREAK": {
-            if (h.stateT < 0.14) {
-              h.targetL = -0.85; h.targetR = -0.85;
-            } else if (h.stateT < (0.14 + 0.16 * rpmScale)) {
-              h.targetL = -0.90 * h.stallDir; h.targetR = 0.90 * h.stallDir;
-            } else if (h.stateT < (0.36 + 0.16 * rpmScale)) {
-              h.targetL = h.stallDir > 0 ? 0.92 : 0.65;
-              h.targetR = h.stallDir > 0 ? 0.65 : 0.92;
+            const tBack = STALL_BACK_MS / 1000;
+            const tCut = tBack + (STALL_CUT_MS / 1000) * rpmScale;
+            const tSurge = tCut + STALL_SURGE_MS / 1000;
+            if (h.stateT < tBack) {
+              h.targetL = h.stallDir > 0 ? -0.35 : -0.95;
+              h.targetR = h.stallDir > 0 ? -0.95 : -0.35;
+            } else if (h.stateT < tCut) {
+              h.targetL = -0.95 * h.stallDir;
+              h.targetR = 0.95 * h.stallDir;
+            } else if (h.stateT < tSurge) {
+              h.targetL = h.stallDir > 0 ? 0.65 : 1.00;
+              h.targetR = h.stallDir > 0 ? 1.00 : 0.65;
             } else {
               setHeroState(sim, h, hasTarget ? "TRACK_AND_ALIGN" : "SEARCH");
             }
@@ -1285,6 +1504,7 @@
       function stepSim(sim) {
         if (sim.ended) return;
         sim.t += DT;
+        sim.ticks++;
         updateSensors(sim, sim.hero);
         if (sim.opp) updateSensors(sim, sim.opp);
 
@@ -1296,6 +1516,197 @@
 
         resolveCollision(sim);
         checkEnd(sim);
+        if (!sim.silent && sim.hero) {
+          if (sim.hero.state !== lastRecState || sim.ticks % TELEMETRY_STRIDE === 0 || sim.ended) {
+            recordTelemetryFrame(sim);
+          }
+        }
+      }
+
+      // === Telemetry Recording, Replay Scrubber & Export ===
+      let telemetry = [];
+      let replayIdx = null;
+      let lastRecState = null;
+
+      function snapshotBot(bot, includeToF) {
+        const snap = {
+          x: Number(bot.x.toFixed(2)),
+          y: Number(bot.y.toFixed(2)),
+          thetaDeg: Number(((bot.theta * 180) / Math.PI).toFixed(1)),
+          pwmL: Math.round(bot.cmdL * 100),
+          pwmR: Math.round(bot.cmdR * 100),
+          edge: bot.tcrt.slice(),
+        };
+        if (includeToF) {
+          snap.state = bot.state;
+          snap.gateCm = bot.postEdgeGate > 0 ? 85 : 120;
+          snap.tofCm = bot.tofRaw.map(v => (Number.isFinite(v) ? Number(v.toFixed(1)) : null));
+          snap.tofValid = bot.tofValid.slice();
+          snap.tofSpec = bot.tofSpec.slice();
+        }
+        return snap;
+      }
+
+      function recordTelemetryFrame(s) {
+        if (telemetry.length >= MAX_TELEMETRY_FRAMES && !s.ended) return;
+        const frame = {
+          t: Number(s.t.toFixed(3)),
+          hero: snapshotBot(s.hero, true),
+          opp: s.opp ? snapshotBot(s.opp, false) : null,
+        };
+        if (telemetry.length >= MAX_TELEMETRY_FRAMES) telemetry[telemetry.length - 1] = frame;
+        else telemetry.push(frame);
+        lastRecState = s.hero.state;
+      }
+
+      function frameToRenderBots(idx) {
+        const f = telemetry[idx];
+        const start = Math.max(0, idx - 139);
+        const hTrail = [];
+        const oTrail = [];
+        for (let k = start; k <= idx; k++) {
+          hTrail.push({ x: telemetry[k].hero.x, y: telemetry[k].hero.y });
+          if (telemetry[k].opp) oTrail.push({ x: telemetry[k].opp.x, y: telemetry[k].opp.y });
+        }
+        const hero = {
+          x: f.hero.x,
+          y: f.hero.y,
+          theta: (f.hero.thetaDeg * Math.PI) / 180,
+          cmdL: f.hero.pwmL / 100,
+          cmdR: f.hero.pwmR / 100,
+          state: f.hero.state,
+          postEdgeGate: f.hero.gateCm <= 85 ? 0.5 : 0,
+          tofRaw: f.hero.tofCm.map(v => (v === null ? Infinity : v)),
+          tofValid: f.hero.tofValid,
+          tofSpec: f.hero.tofSpec,
+          tcrt: f.hero.edge,
+          trail: hTrail,
+        };
+        const opp = f.opp ? {
+          x: f.opp.x,
+          y: f.opp.y,
+          theta: (f.opp.thetaDeg * Math.PI) / 180,
+          cmdL: f.opp.pwmL / 100,
+          cmdR: f.opp.pwmR / 100,
+          tcrt: f.opp.edge,
+          trail: oTrail,
+        } : null;
+        return { t: f.t, hero, opp };
+      }
+
+      function updateTimelineUI() {
+        const n = telemetry.length;
+        const maxIdx = Math.max(0, n - 1);
+        elTlScrub.max = String(maxIdx);
+        const activeIdx = replayIdx !== null ? clamp(replayIdx, 0, maxIdx) : maxIdx;
+        elTlScrub.value = String(activeIdx);
+        elTlScrub.disabled = sim.running || n <= 1;
+        elExpJson.disabled = n === 0;
+        elExpCsv.disabled = n === 0;
+
+        const curT = n > 0 ? telemetry[activeIdx].t : 0;
+        const endT = n > 0 ? telemetry[maxIdx].t : 0;
+        const curState = n > 0 ? telemetry[activeIdx].hero.state : "WAIT_START";
+        elTlReadout.textContent = `${curT.toFixed(2).padStart(5, "0")} / ${endT.toFixed(2).padStart(5, "0")}s (${n})`;
+        elTlScrub.setAttribute("aria-valuetext", `${curT.toFixed(2)} seconds, ${curState}`);
+
+        elTlMode.classList.remove("live", "replay");
+        if (sim.running) {
+          elTlMode.textContent = "LIVE";
+          elTlMode.classList.add("live");
+        } else if (replayIdx !== null && replayIdx < maxIdx) {
+          elTlMode.textContent = "REPLAY";
+          elTlMode.classList.add("replay");
+        } else if (sim.ended) {
+          elTlMode.textContent = "ENDED";
+        } else if (n > 1) {
+          elTlMode.textContent = "PAUSED";
+        } else {
+          elTlMode.textContent = "READY";
+        }
+
+        // Paint FSM state color strip above scrubber
+        const cw = Math.max(120, Math.round(elTlStates.getBoundingClientRect().width || 240));
+        if (elTlStates.width !== cw) elTlStates.width = cw;
+        tlStatesCtx.clearRect(0, 0, cw, 5);
+        tlStatesCtx.fillStyle = "#0d1117";
+        tlStatesCtx.fillRect(0, 0, cw, 5);
+        if (n > 0) {
+          const segW = cw / n;
+          for (let i = 0; i < n; i++) {
+            tlStatesCtx.fillStyle = STATE_COLORS[telemetry[i].hero.state] || "#8b98a8";
+            tlStatesCtx.fillRect(Math.floor(i * segW), 0, Math.ceil(segW) + 1, 5);
+          }
+        }
+      }
+
+      function triggerDownload(filename, mime, content) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportTelemetry(fmt) {
+        if (telemetry.length === 0) return;
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        const base = `akhada-telemetry-${cfg.gambit}-${cfg.opp}-${stamp}`;
+        if (fmt === "json") {
+          const payload = {
+            schema: "yantra-akhada-sim/v1",
+            exportedAt: new Date().toISOString(),
+            config: { ...cfg },
+            tuning: {
+              UNDER_PUSH_PEEL_MS,
+              UNDER_PUSH_ARC_MS,
+              STALL_TRIGGER_MS,
+              STALL_BACK_MS,
+              STALL_CUT_MS,
+              STALL_SURGE_MS,
+              ARC_FLANK_CUT_MS,
+              ARC_FLANK_ARC_MS,
+              ARC_FLANK_SNAP_MS,
+              ALIGN_HIGH_ERR_DEG,
+              ALIGN_THROTTLE_PCT,
+              KP_STEER_RAD,
+            },
+            result: sim.ended ? sim.result : "incomplete",
+            reason: sim.ended ? sim.reason : "",
+            frameCount: telemetry.length,
+            frames: telemetry,
+          };
+          triggerDownload(`${base}.json`, "application/json", JSON.stringify(payload, null, 2));
+          logMsg(`Exported ${telemetry.length} frames (JSON)`, "info");
+        } else {
+          const header = [
+            "t_s", "state", "hero_x_cm", "hero_y_cm", "hero_theta_deg",
+            "hero_pwm_l_pct", "hero_pwm_r_pct", "gate_cm",
+            "tof_sr_cm", "tof_fr_cm", "tof_fc_cm", "tof_fl_cm", "tof_sl_cm", "tof_valid_mask",
+            "edge_fl", "edge_fr", "edge_ml", "edge_mr", "edge_bl", "edge_br",
+            "opp_x_cm", "opp_y_cm", "opp_theta_deg", "opp_pwm_l_pct", "opp_pwm_r_pct",
+          ].join(",");
+          const rows = telemetry.map(f => {
+            const h = f.hero;
+            const o = f.opp;
+            const mask = h.tofValid.map(v => (v ? "1" : "0")).join("");
+            const edges = h.edge.map(v => (v ? "1" : "0"));
+            const tofs = h.tofCm.map(v => (v === null ? "" : v));
+            return [
+              f.t.toFixed(3), h.state, h.x, h.y, h.thetaDeg,
+              h.pwmL, h.pwmR, h.gateCm,
+              ...tofs, mask,
+              ...edges,
+              o ? o.x : "", o ? o.y : "", o ? o.thetaDeg : "", o ? o.pwmL : "", o ? o.pwmR : "",
+            ].join(",");
+          });
+          triggerDownload(`${base}.csv`, "text/csv;charset=utf-8", [header, ...rows].join("\n") + "\n");
+          logMsg(`Exported ${telemetry.length} frames (CSV)`, "info");
+        }
       }
 
       // === Rendering ===
@@ -1513,34 +1924,40 @@
         ctx.strokeRect(cx - sq * scale, cy - sq * scale, sq * 2 * scale, sq * 2 * scale);
         ctx.setLineDash([]);
 
-        // Draw bots
-        if (sim.opp) drawBot(ctx, sim.opp, view, false);
-        drawBot(ctx, sim.hero, view, true);
+        // Draw bots (live state or scrubbed replay frame)
+        const viewState = (replayIdx !== null && telemetry.length > 0)
+          ? frameToRenderBots(clamp(replayIdx, 0, telemetry.length - 1))
+          : { t: sim.t, hero: sim.hero, opp: sim.opp };
+
+        if (viewState.opp) drawBot(ctx, viewState.opp, view, false);
+        drawBot(ctx, viewState.hero, view, true);
 
         // Update HUD
-        const rem = Math.max(0, MATCH_LIMIT - sim.t);
+        const rem = Math.max(0, MATCH_LIMIT - viewState.t);
         const mins = Math.floor(rem / 60);
         const secs = (rem % 60).toFixed(1).padStart(4, "0");
         elTimer.textContent = `${String(mins).padStart(2, "0")}:${secs}`;
-        elTimer.classList.toggle("tie-warn", sim.t >= 90);
-        elHudLeft.textContent = `${cfg.rpm} RPM · μ=${cfg.mu.toFixed(2)} · ${cfg.volt.toFixed(1)}V · Gate ${sim.hero.postEdgeGate > 0 ? 85 : 120}cm`;
+        elTimer.classList.toggle("tie-warn", viewState.t >= 90);
+        elHudLeft.textContent = `${cfg.rpm} RPM · μ=${cfg.mu.toFixed(2)} · ${cfg.volt.toFixed(1)}V · Gate ${viewState.hero.postEdgeGate > 0 ? 85 : 120}cm`;
 
-        const col = STATE_COLORS[sim.hero.state] || "#8b98a8";
-        elTState.textContent = sim.hero.state;
+        const col = STATE_COLORS[viewState.hero.state] || "#8b98a8";
+        elTState.textContent = viewState.hero.state;
         elTState.style.color = col;
         elTState.style.borderColor = col;
         elTState.style.background = col + "1c";
 
-        const activeHits = sim.hero.tofValid.filter(Boolean).length;
-        elTToF.textContent = `${activeHits} / 5 · ${sim.hero.postEdgeGate > 0 ? 85 : 120} cm`;
-        const hd = Math.hypot(sim.hero.x, sim.hero.y).toFixed(1);
-        const od = sim.opp ? Math.hypot(sim.opp.x, sim.opp.y).toFixed(1) : "—";
+        const activeHits = viewState.hero.tofValid.filter(Boolean).length;
+        elTToF.textContent = `${activeHits} / 5 · ${viewState.hero.postEdgeGate > 0 ? 85 : 120} cm`;
+        const hd = Math.hypot(viewState.hero.x, viewState.hero.y).toFixed(1);
+        const od = viewState.opp ? Math.hypot(viewState.opp.x, viewState.opp.y).toFixed(1) : "—";
         elTDist.textContent = `${hd} / ${od} cm`;
-        const pl = Math.round(sim.hero.cmdL * 100);
-        const pr = Math.round(sim.hero.cmdR * 100);
+        const pl = Math.round(viewState.hero.cmdL * 100);
+        const pr = Math.round(viewState.hero.cmdR * 100);
         elTPwm.textContent = `${pl >= 0 ? "+" : ""}${pl}% / ${pr >= 0 ? "+" : ""}${pr}%`;
 
-        if (sim.ended) {
+        updateTimelineUI();
+
+        if (sim.ended && (replayIdx === null || replayIdx >= telemetry.length - 1)) {
           elBanner.textContent = `${sim.result.toUpperCase()} — ${sim.reason}`;
           elBanner.style.color = sim.result === "win" ? "#22c55e" : sim.result === "loss" ? "#ef4444" : "#f59e0b";
           elBanner.classList.add("visible");
@@ -1582,6 +1999,10 @@
       function resetSim() {
         elLog.innerHTML = "";
         sim = createSim(cfg);
+        telemetry = [];
+        replayIdx = null;
+        lastRecState = null;
+        recordTelemetryFrame(sim);
         elPlay.textContent = "Play";
         logMsg(`Ready — DIP ${cfg.gambit}, ${cfg.opp}, ${cfg.start}`, "info");
         render();
@@ -1611,17 +2032,29 @@
       // === Events ===
       elPlay.addEventListener("click", () => {
         if (sim.ended) resetSim();
+        replayIdx = null;
         sim.running = !sim.running;
         elPlay.textContent = sim.running ? "Pause" : "Play";
+        updateTimelineUI();
       });
       elStep.addEventListener("click", () => {
         sim.running = false;
+        replayIdx = null;
         elPlay.textContent = "Play";
         for (let i = 0; i < 4; i++) stepSim(sim); // 20 ms step (1 ToF tick)
         render();
       });
       elReset.addEventListener("click", resetSim);
       elMc.addEventListener("click", runMonteCarlo);
+
+      elTlScrub.addEventListener("input", () => {
+        if (sim.running || telemetry.length <= 1) return;
+        const idx = parseInt(elTlScrub.value, 10);
+        replayIdx = Number.isNaN(idx) ? null : clamp(idx, 0, telemetry.length - 1);
+        render();
+      });
+      elExpJson.addEventListener("click", () => exportTelemetry("json"));
+      elExpCsv.addEventListener("click", () => exportTelemetry("csv"));
 
       elGambit.addEventListener("change", () => { cfg.gambit = elGambit.value; elDipCode.textContent = cfg.gambit; resetSim(); });
       elOpp.addEventListener("change", () => { cfg.opp = elOpp.value; resetSim(); });
@@ -1649,6 +2082,10 @@
       }
       canvas.addEventListener("pointerdown", (ev) => {
         if (sim.running) return;
+        if (replayIdx !== null) {
+          replayIdx = null;
+          render();
+        }
         const p = pointerToWorld(ev);
         if (dist(p.x, p.y, sim.hero.x, sim.hero.y) < 15) dragging = sim.hero;
         else if (sim.opp && dist(p.x, p.y, sim.opp.x, sim.opp.y) < 15) dragging = sim.opp;
