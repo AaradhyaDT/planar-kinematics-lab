@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Chassis Viewer — Autonomous Sumo (Yantra X)</title>
+  <meta name="description" content="Zero-dependency interactive 3D binary-STL and GI sheet assembly viewer for the Yantra X Autonomous Akhada 1.5 kg sumo robot.">
+  <meta name="theme-color" content="#0f1216">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='%230f1216' stroke='%232a3340' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='37' fill='%23161b22' stroke='%23e6edf3' stroke-width='4'/%3E%3Cpath d='M50 38L66 64H34Z' fill='%23e6edf3'/%3E%3Cpath d='M50 40L27 22M50 40L39 16M50 40L50 13M50 40L61 16M50 40L73 22' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' opacity='0.88'/%3E%3Ccircle cx='50' cy='76' r='3' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("akhada-portal-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (err) {
+        // Storage unavailable; keep default dark theme.
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-canvas: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-viewport: #f8fafc;
+      --bg-overlay: rgba(255, 255, 255, 0.9);
+      --text-primary: #0f1216;
+      --text-secondary: #3f4854;
+      --text-muted: #55606e;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-soft: #e0f2fe;
+      --on-accent: #ffffff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #0f1216;
+      --bg-surface: #161b22;
+      --bg-subtle: #1d242e;
+      --bg-viewport: #0b0e12;
+      --bg-overlay: rgba(15, 18, 22, 0.88);
+      --text-primary: #e6edf3;
+      --text-secondary: #b9c4d0;
+      --text-muted: #8b98a8;
+      --border-subtle: #2a3340;
+      --border-strong: #3d4858;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --on-accent: #0b0e12;
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.96rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .topbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-xs {
+      min-height: 34px;
+      padding: 0 12px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+    }
+
+    .btn-xs.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      background: var(--bg-viewport);
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: stretch;
+    }
+
+    #cad-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #cad-canvas:active {
+      cursor: grabbing;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-overlay);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hud-pill.ok {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .hud-pill.amber {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .hud-pill.err {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .hud-bottom {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .axis-gizmo {
+      width: 68px;
+      height: 68px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-overlay);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      flex-shrink: 0;
+    }
+
+    .preset-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-overlay);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hud-hint {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-overlay);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .error-banner {
+      position: absolute;
+      top: 56px;
+      left: 12px;
+      max-width: 480px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--amber);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+      display: none;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .error-banner h2 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .error-banner p {
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .error-banner p:last-child {
+      margin-bottom: 0;
+    }
+
+    .error-banner code {
+      display: inline;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .error-banner code.cmd-block {
+      display: block;
+      margin: 6px 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    .sidebar {
+      border-left: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .inline-actions {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 2px 4px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      transition: border-color 0.12s ease;
+      min-height: 40px;
+    }
+
+    .toggle-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .toggle-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      margin: 0;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+    }
+
+    .swatch.round {
+      border-radius: 999px;
+    }
+
+    .toggle-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .toggle-name {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toggle-sub {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .sub-group-label {
+      margin: 6px 0 2px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .specs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.79rem;
+    }
+
+    .specs-table th,
+    .specs-table td {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+
+    .specs-table tr:last-child th,
+    .specs-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .specs-table th {
+      color: var(--text-muted);
+      font-weight: 500;
+      padding-right: 8px;
+    }
+
+    .specs-table td {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-primary);
+      text-align: right;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      .viewport-wrap,
+      #cad-canvas {
+        min-height: 400px;
+        height: 58vh;
+      }
+      .sidebar {
+        border-left: 0;
+        border-top: 1px solid var(--border-subtle);
+        overflow-y: visible;
+      }
+      .hud-hint {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Back to Autonomous Sumo portal">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 3 7v10l9 5 9-5V7l-9-5z" />
+            <path d="M3 7l9 5 9-5" />
+            <path d="M12 22V12" />
+          </svg>
+        </span>
+        <span>
+          3D Chassis Viewer
+          <span class="brand-sub">24G/20G GI · 9 PETG STLs · Zero-CDN WebGL</span>
+        </span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="Viewer navigation">
+        <a class="btn" href="./index.html">Portal</a>
+        <a class="btn" href="./sim/akhada-sim.html">2D Simulator</a>
+        <button type="button" class="btn" id="theme-toggle" aria-label="Toggle color theme" aria-pressed="true">Light mode</button>
+      </nav>
+    </header>
+
+    <div class="workspace">
+      <main class="viewport-wrap" aria-label="3D assembly viewport">
+        <canvas
+          id="cad-canvas"
+          tabindex="0"
+          role="application"
+          aria-label="Interactive 3D CAD viewer for the Autonomous Sumo robot. Drag to orbit, Shift-drag or right-drag to pan, scroll to zoom. Use arrow keys to rotate, plus and minus to zoom, and R to reset camera."
+        ></canvas>
+
+        <div class="hud-top">
+          <div class="badge-row">
+            <span class="hud-pill ok" id="envelope-pill">211.0 × 228.0 × 84.0 mm · 0 Collisions</span>
+            <span class="hud-pill" id="load-status" role="status" aria-live="polite">Loading STLs...</span>
+          </div>
+          <span class="hud-pill amber" id="coax-pill">22/22 Coaxial · 0.0000 mm</span>
+        </div>
+
+        <div class="error-banner" id="error-banner" role="alert">
+          <h2 id="error-title">Local server required to fetch STL meshes</h2>
+          <p id="error-desc">This page loads binary <code>./cad/*.stl</code> files using <code>fetch()</code>. Browsers block relative fetches when opened directly from <code>file://</code>. The procedural GI baseplate, 20° plow, wheels, skids, inspection box, and sensor overlays are still interactive below.</p>
+          <code class="cmd-block">python -m http.server 8000 --directory dist/site</code>
+          <p>Then open <strong>http://localhost:8000/cad-viewer.html</strong> in your browser.</p>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-controls">
+            <svg class="axis-gizmo" id="axis-gizmo" viewBox="0 0 68 68" aria-hidden="true">
+              <line id="gizmo-x" x1="34" y1="34" x2="54" y2="34" stroke="#ef4444" stroke-width="2" stroke-linecap="round" />
+              <line id="gizmo-y" x1="34" y1="34" x2="34" y2="14" stroke="#22c55e" stroke-width="2" stroke-linecap="round" />
+              <line id="gizmo-z" x1="34" y1="34" x2="34" y2="14" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+              <circle cx="34" cy="34" r="2.2" fill="#8b98a8" />
+              <text id="gizmo-tx" x="58" y="37" fill="#ef4444" font-family="monospace" font-size="9" font-weight="700">X</text>
+              <text id="gizmo-ty" x="30" y="11" fill="#22c55e" font-family="monospace" font-size="9" font-weight="700">Y</text>
+              <text id="gizmo-tz" x="30" y="11" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="700">Z</text>
+            </svg>
+
+            <div class="preset-group" role="group" aria-label="Camera views">
+              <button type="button" class="btn btn-xs active" data-preset="iso">Iso</button>
+              <button type="button" class="btn btn-xs" data-preset="top">Top</button>
+              <button type="button" class="btn btn-xs" data-preset="side">Side</button>
+              <button type="button" class="btn btn-xs" data-preset="front">Front</button>
+              <button type="button" class="btn btn-xs" id="btn-reset" aria-label="Reset camera view">Reset</button>
+            </div>
+          </div>
+
+          <div class="hud-hint">Drag: orbit · Shift/Right-drag: pan · Scroll: zoom · Arrows: rotate · R: reset</div>
+        </div>
+      </main>
+
+      <aside class="sidebar" aria-label="Assembly controls and specifications">
+        <section class="panel-section">
+          <div class="panel-header">
+            <h2 class="panel-title">Inspection Overlays</h2>
+          </div>
+          <div class="toggle-list" id="overlay-list">
+            <label class="toggle-item">
+              <input type="checkbox" id="ov-box" checked>
+              <span class="swatch" style="background:#f59e0b"></span>
+              <span class="toggle-meta">
+                <span class="toggle-name">250×250×250 mm Box</span>
+                <span class="toggle-sub">Judge inspection envelope</span>
+              </span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="ov-tof" checked>
+              <span class="swatch" style="background:#38bdf8"></span>
+              <span class="toggle-meta">
+                <span class="toggle-name">5× VL53L0X FoV Cones</span>
+                <span class="toggle-sub">-65°, -26°, 0°, +26°, +65° (±12.5°)</span>
+              </span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="ov-cg" checked>
+              <span class="swatch round" style="background:#f59e0b"></span>
+              <span class="toggle-meta">
+                <span class="toggle-name">CG Marker</span>
+                <span class="toggle-sub">x=90.9, y=0.0, z=30.3 mm</span>
+              </span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="ov-grid" checked>
+              <span class="swatch" style="background:#64748b"></span>
+              <span class="toggle-meta">
+                <span class="toggle-name">Floor Grid (25 mm)</span>
+                <span class="toggle-sub">z = 0.0 mm reference plane</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="panel-header">
+            <h2 class="panel-title">Assembly Parts</h2>
+            <span class="inline-actions">
+              <button type="button" class="link-btn" id="btn-all-parts">All</button>
+              <button type="button" class="link-btn" id="btn-none-parts">None</button>
+            </span>
+          </div>
+          <div class="sub-group-label">Procedural Sheet Metal &amp; Envelope</div>
+          <div class="toggle-list" id="proc-parts-list"></div>
+          <div class="sub-group-label">PETG 3D-Printed STLs (./cad/*.stl)</div>
+          <div class="toggle-list" id="stl-parts-list"></div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="panel-title">Verified Assembly Specs</h2>
+          <table class="specs-table">
+            <tbody>
+              <tr>
+                <th scope="row">Envelope (X×Y×Z)</th>
+                <td>211.0 × 228.0 × 84.0 mm</td>
+              </tr>
+              <tr>
+                <th scope="row">Box Clearance</th>
+                <td>+39 / +22 / +166 mm</td>
+              </tr>
+              <tr>
+                <th scope="row">Coaxiality (22 pairs)</th>
+                <td>max 0.0000 mm</td>
+              </tr>
+              <tr>
+                <th scope="row">AABB Collisions</th>
+                <td>0 / 389 pairs</td>
+              </tr>
+              <tr>
+                <th scope="row">GI Sheet Subtotal</th>
+                <td>256.6 g (24G + 20G)</td>
+              </tr>
+              <tr>
+                <th scope="row">PETG Est. (16 inst.)</th>
+                <td>149.7 g (202.0 g solid)</td>
+              </tr>
+              <tr>
+                <th scope="row">Chassis CAD Total</th>
+                <td>406.3 g (excl. hw)</td>
+              </tr>
+              <tr>
+                <th scope="row">Target CG (Static)</th>
+                <td>71.9% rear / 28.1% front</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div class="sr-only" id="a11y-announce" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ------------------------------------------------------------------
+      // Theme Toggle (shared key with site/index.html)
+      // ------------------------------------------------------------------
+      var root = document.documentElement;
+      var themeBtn = document.getElementById("theme-toggle");
+      var isDark = root.getAttribute("data-theme") !== "light";
+
+      function applyTheme(next, persist) {
+        isDark = next !== "light";
+        var name = isDark ? "dark" : "light";
+        root.setAttribute("data-theme", name);
+        if (themeBtn) {
+          themeBtn.textContent = isDark ? "Light mode" : "Dark mode";
+          themeBtn.setAttribute("aria-pressed", isDark ? "true" : "false");
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", isDark ? "#0f1216" : "#ffffff");
+        if (persist) {
+          try {
+            localStorage.setItem("akhada-portal-theme", name);
+          } catch (err) {
+            // Ignore storage errors in restricted contexts.
+          }
+        }
+        requestRender();
+      }
+
+      if (themeBtn) {
+        themeBtn.addEventListener("click", function () {
+          applyTheme(isDark ? "light" : "dark", true);
+        });
+      }
+
+      // ------------------------------------------------------------------
+      // Minimal 3D Vector & Column-Major Matrix Helpers
+      // ------------------------------------------------------------------
+      function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function vCross(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+      }
+      function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function vNorm(a) {
+        var l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+      }
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        var f = 1 / Math.tan(fovRad * 0.5);
+        var nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function mat4Mul(a, b) {
+        var out = new Float32Array(16);
+        for (var col = 0; col < 4; col++) {
+          for (var row = 0; row < 4; row++) {
+            out[col * 4 + row] =
+              a[0 * 4 + row] * b[col * 4 + 0] +
+              a[1 * 4 + row] * b[col * 4 + 1] +
+              a[2 * 4 + row] * b[col * 4 + 2] +
+              a[3 * 4 + row] * b[col * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      // ------------------------------------------------------------------
+      // Geometry Builders (Robot World Coordinates, mm, Z-up)
+      // Matches cad/verify_assembly.py verbatim
+      // ------------------------------------------------------------------
+      function pushTri(pos, norm, a, b, c) {
+        var n = vNorm(vCross(vSub(b, a), vSub(c, a)));
+        pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        norm.push(n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]);
+      }
+
+      function pushBox(pos, norm, edges, x0, y0, z0, x1, y1, z1) {
+        var v = [
+          [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+          [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+        ];
+        var faces = [
+          [0, 2, 1], [0, 3, 2],
+          [4, 5, 6], [4, 6, 7],
+          [0, 1, 5], [0, 5, 4],
+          [1, 2, 6], [1, 6, 5],
+          [2, 3, 7], [2, 7, 6],
+          [3, 0, 4], [3, 4, 7]
+        ];
+        for (var i = 0; i < faces.length; i++) {
+          var f = faces[i];
+          pushTri(pos, norm, v[f[0]], v[f[1]], v[f[2]]);
+        }
+        if (edges) {
+          var ep = [
+            [0, 1], [1, 2], [2, 3], [3, 0],
+            [4, 5], [5, 6], [6, 7], [7, 4],
+            [0, 4], [1, 5], [2, 6], [3, 7]
+          ];
+          for (var j = 0; j < ep.length; j++) {
+            var a = v[ep[j][0]], b = v[ep[j][1]];
+            edges.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+          }
+        }
+      }
+
+      function pushCylinder(pos, norm, edges, cx, cy, cz, radius, length, axis, segs) {
+        var half = length * 0.5;
+        var ring0 = [];
+        var ring1 = [];
+        for (var i = 0; i < segs; i++) {
+          var th = (i / segs) * Math.PI * 2;
+          var ct = Math.cos(th) * radius;
+          var st = Math.sin(th) * radius;
+          if (axis === "y") {
+            ring0.push([cx + ct, cy - half, cz + st]);
+            ring1.push([cx + ct, cy + half, cz + st]);
+          } else {
+            ring0.push([cx + ct, cy + st, cz - half]);
+            ring1.push([cx + ct, cy + st, cz + half]);
+          }
+        }
+        var c0 = axis === "y" ? [cx, cy - half, cz] : [cx, cy, cz - half];
+        var c1 = axis === "y" ? [cx, cy + half, cz] : [cx, cy, cz + half];
+        for (var j = 0; j < segs; j++) {
+          var k = (j + 1) % segs;
+          var a0 = ring0[j], b0 = ring0[k];
+          var a1 = ring1[j], b1 = ring1[k];
+          if (axis === "y") {
+            pushTri(pos, norm, a0, b0, b1);
+            pushTri(pos, norm, a0, b1, a1);
+            pushTri(pos, norm, c0, b0, a0);
+            pushTri(pos, norm, c1, a1, b1);
+          } else {
+            pushTri(pos, norm, a0, b0, b1);
+            pushTri(pos, norm, a0, b1, a1);
+            pushTri(pos, norm, c0, b0, a0);
+            pushTri(pos, norm, c1, a1, b1);
+          }
+          if (edges) {
+            edges.push(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2]);
+            edges.push(a1[0], a1[1], a1[2], b1[0], b1[1], b1[2]);
+          }
+        }
+      }
+
+      function buildSphereMesh(cx, cy, cz, radius, latSegs, lonSegs) {
+        var pos = [];
+        var norm = [];
+        for (var i = 0; i < latSegs; i++) {
+          var t0 = (i / latSegs) * Math.PI;
+          var t1 = ((i + 1) / latSegs) * Math.PI;
+          for (var j = 0; j < lonSegs; j++) {
+            var p0 = (j / lonSegs) * Math.PI * 2;
+            var p1 = ((j + 1) / lonSegs) * Math.PI * 2;
+            var v00 = [cx + radius * Math.sin(t0) * Math.cos(p0), cy + radius * Math.sin(t0) * Math.sin(p0), cz + radius * Math.cos(t0)];
+            var v10 = [cx + radius * Math.sin(t1) * Math.cos(p0), cy + radius * Math.sin(t1) * Math.sin(p0), cz + radius * Math.cos(t1)];
+            var v11 = [cx + radius * Math.sin(t1) * Math.cos(p1), cy + radius * Math.sin(t1) * Math.sin(p1), cz + radius * Math.cos(t1)];
+            var v01 = [cx + radius * Math.sin(t0) * Math.cos(p1), cy + radius * Math.sin(t0) * Math.sin(p1), cz + radius * Math.cos(t0)];
+            if (i > 0) pushTri(pos, norm, v00, v10, v11);
+            if (i < latSegs - 1) pushTri(pos, norm, v00, v11, v01);
+          }
+        }
+        return { pos: new Float32Array(pos), norm: new Float32Array(norm), triCount: pos.length / 9 };
+      }
+
+      function buildGiBaseplateGeometry() {
+        var t = 0.70;
+        var zb = 7.00;
+        var zt = 7.70;
+        var zf = 22.00;
+        var boxes = [
+          [10.0, -70.0, zb, 160.0, 70.0, zt],
+          [160.0, -70.0, zb, 178.0, 70.0, zt],
+          [140.0, -114.0, zb, 178.0, -70.0, zt],
+          [140.0, 70.0, zb, 178.0, 114.0, zt],
+          [10.0 - t, -65.0, zt, 10.0, 65.0, zf],
+          [14.0, -70.0 - t, zt, 40.0, -70.0, zf],
+          [40.0, -70.0 - t, zt, 80.0, -70.0, zb + 8.0],
+          [80.0, -70.0 - t, zt, 136.0, -70.0, zf],
+          [14.0, 70.0, zt, 40.0, 70.0 + t, zf],
+          [40.0, 70.0, zt, 80.0, 70.0 + t, zb + 8.0],
+          [80.0, 70.0, zt, 136.0, 70.0 + t, zf],
+          [160.0, -66.0, zt, 160.0 + t, 66.0, zf]
+        ];
+        var pos = [], norm = [], edges = [];
+        for (var i = 0; i < boxes.length; i++) {
+          var b = boxes[i];
+          pushBox(pos, norm, edges, b[0], b[1], b[2], b[3], b[4], b[5]);
+        }
+        return { pos: new Float32Array(pos), norm: new Float32Array(norm), edges: new Float32Array(edges), triCount: pos.length / 9 };
+      }
+
+      function buildGiPlowGeometry() {
+        var slopeRad = 20.0 * Math.PI / 180.0;
+        var sinA = Math.sin(slopeRad);
+        var cosA = Math.cos(slopeRad);
+        var tanA = Math.tan(slopeRad);
+        var x0 = 160.0, x1 = 220.0;
+        var y0 = -114.0, y1 = 114.0;
+        var tipZ = 2.00;
+        var thick = 1.00;
+        var zb0 = tipZ + (x1 - x0) * tanA;
+        var zb1 = tipZ;
+        var dxN = thick * sinA, dzN = thick * cosA;
+        var v = [
+          [x0, y0, zb0], [x1, y0, zb1], [x1, y1, zb1], [x0, y1, zb0],
+          [x0 + dxN, y0, zb0 + dzN], [x1 + dxN, y0, zb1 + dzN],
+          [x1 + dxN, y1, zb1 + dzN], [x0 + dxN, y1, zb0 + dzN]
+        ];
+        var faces = [
+          [0, 2, 1], [0, 3, 2],
+          [4, 5, 6], [4, 6, 7],
+          [0, 1, 5], [0, 5, 4],
+          [1, 2, 6], [1, 6, 5],
+          [2, 3, 7], [2, 7, 6],
+          [3, 0, 4], [3, 4, 7]
+        ];
+        var pos = [], norm = [], edges = [];
+        for (var i = 0; i < faces.length; i++) {
+          var f = faces[i];
+          pushTri(pos, norm, v[f[0]], v[f[1]], v[f[2]]);
+        }
+        var ep = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+        for (var j = 0; j < ep.length; j++) {
+          var a = v[ep[j][0]], b = v[ep[j][1]];
+          edges.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+        }
+        return { pos: new Float32Array(pos), norm: new Float32Array(norm), edges: new Float32Array(edges), triCount: pos.length / 9 };
+      }
+
+      function buildWheelsGeometry() {
+        var pos = [], norm = [], edges = [];
+        pushCylinder(pos, norm, edges, 60.0, -94.0, 35.0, 35.0, 40.0, "y", 40);
+        pushCylinder(pos, norm, edges, 60.0, 94.0, 35.0, 35.0, 40.0, "y", 40);
+        return { pos: new Float32Array(pos), norm: new Float32Array(norm), edges: new Float32Array(edges), triCount: pos.length / 9 };
+      }
+
+      function buildSkidsGeometry() {
+        var pos = [], norm = [], edges = [];
+        pushCylinder(pos, norm, edges, 170.0, -90.0, 3.5, 8.0, 7.0, "z", 24);
+        pushCylinder(pos, norm, edges, 170.0, 90.0, 3.5, 8.0, 7.0, "z", 24);
+        return { pos: new Float32Array(pos), norm: new Float32Array(norm), edges: new Float32Array(edges), triCount: pos.length / 9 };
+      }
+
+      function buildBoxWireframe(x0, y0, z0, x1, y1, z1) {
+        var v = [
+          [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+          [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+        ];
+        var ep = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+        var out = [];
+        for (var i = 0; i < ep.length; i++) {
+          var a = v[ep[i][0]], b = v[ep[i][1]];
+          out.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+        }
+        return new Float32Array(out);
+      }
+
+      function buildFloorGrid() {
+        var out = [];
+        for (var x = 0; x <= 250; x += 25) {
+          out.push(x, -125, 0, x, 125, 0);
+        }
+        for (var y = -125; y <= 125; y += 25) {
+          out.push(0, y, 0, 250, y, 0);
+        }
+        return new Float32Array(out);
+      }
+
+      function buildToFConesGeometry() {
+        // Exact sensor back positions and angles from cad/petg_parts_stl.py
+        var sensors = [
+          { x: 144.0, y: -66.0, z: 38.0, deg: -65.0 },
+          { x: 140.2, y: -26.0, z: 38.0, deg: -26.0 },
+          { x: 138.0, y: 0.0, z: 38.0, deg: 0.0 },
+          { x: 140.2, y: 26.0, z: 38.0, deg: 26.0 },
+          { x: 144.0, y: 66.0, z: 38.0, deg: 65.0 }
+        ];
+        var reach = 180.0;
+        var halfAngle = 12.5 * Math.PI / 180.0; // VL53L0X 25 deg full cone
+        var rEnd = Math.tan(halfAngle) * reach;
+        var segs = 24;
+        var pos = [], norm = [], rays = [], rings = [];
+        for (var s = 0; s < sensors.length; s++) {
+          var sn = sensors[s];
+          var rad = sn.deg * Math.PI / 180.0;
+          var dx = Math.cos(rad), dy = Math.sin(rad), dz = 0.0;
+          var u = [-dy, dx, 0.0];
+          var w = [0.0, 0.0, 1.0];
+          var o = [sn.x, sn.y, sn.z];
+          var endC = [sn.x + dx * reach, sn.y + dy * reach, sn.z + dz * reach];
+          rays.push(o[0], o[1], o[2], endC[0], endC[1], endC[2]);
+          var rim = [];
+          for (var i = 0; i < segs; i++) {
+            var th = (i / segs) * Math.PI * 2;
+            var cu = Math.cos(th) * rEnd;
+            var sw = Math.sin(th) * rEnd;
+            rim.push([
+              endC[0] + u[0] * cu + w[0] * sw,
+              endC[1] + u[1] * cu + w[1] * sw,
+              endC[2] + u[2] * cu + w[2] * sw
+            ]);
+          }
+          for (var j = 0; j < segs; j++) {
+            var k = (j + 1) % segs;
+            pushTri(pos, norm, o, rim[j], rim[k]);
+            rings.push(rim[j][0], rim[j][1], rim[j][2], rim[k][0], rim[k][1], rim[k][2]);
+          }
+        }
+        return {
+          pos: new Float32Array(pos),
+          norm: new Float32Array(norm),
+          rays: new Float32Array(rays),
+          rings: new Float32Array(rings)
+        };
+      }
+
+      function buildCgCrosshair(cx, cy, cz) {
+        var arm = 18.0;
+        var lines = [
+          cx - arm, cy, cz, cx + arm, cy, cz,
+          cx, cy - arm, cz, cx, cy + arm, cz,
+          cx, cy, cz - arm, cx, cy, cz + arm,
+          cx, cy, 0.0, cx, cy, cz
+        ];
+        var ringSegs = 24;
+        var r = 9.0;
+        for (var i = 0; i < ringSegs; i++) {
+          var a0 = (i / ringSegs) * Math.PI * 2;
+          var a1 = ((i + 1) / ringSegs) * Math.PI * 2;
+          lines.push(
+            cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, 0.15,
+            cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, 0.15
+          );
+        }
+        return {
+          sphere: buildSphereMesh(cx, cy, cz, 4.2, 12, 16),
+          lines: new Float32Array(lines)
+        };
+      }
+
+      // ------------------------------------------------------------------
+      // Binary STL Parser
+      // ------------------------------------------------------------------
+      function parseBinaryStl(buffer, name) {
+        if (!buffer || buffer.byteLength < 84) {
+          throw new Error("STL too short for " + name);
+        }
+        var view = new DataView(buffer);
+        var triCount = view.getUint32(80, true);
+        var expected = 84 + triCount * 50;
+        if (buffer.byteLength !== expected) {
+          throw new Error("Invalid binary STL length for " + name + " (" + buffer.byteLength + " vs " + expected + ")");
+        }
+        var verts = new Float32Array(triCount * 9);
+        var off = 84;
+        for (var i = 0; i < triCount; i++) {
+          var dst = i * 9;
+          verts[dst + 0] = view.getFloat32(off + 12, true);
+          verts[dst + 1] = view.getFloat32(off + 16, true);
+          verts[dst + 2] = view.getFloat32(off + 20, true);
+          verts[dst + 3] = view.getFloat32(off + 24, true);
+          verts[dst + 4] = view.getFloat32(off + 28, true);
+          verts[dst + 5] = view.getFloat32(off + 32, true);
+          verts[dst + 6] = view.getFloat32(off + 36, true);
+          verts[dst + 7] = view.getFloat32(off + 40, true);
+          verts[dst + 8] = view.getFloat32(off + 44, true);
+          off += 50;
+        }
+        return { verts: verts, triCount: triCount };
+      }
+
+      function transformStl(raw, transforms) {
+        var totalTris = raw.triCount * transforms.length;
+        var pos = new Float32Array(totalTris * 9);
+        var norm = new Float32Array(totalTris * 9);
+        var w = 0;
+        for (var t = 0; t < transforms.length; t++) {
+          var fn = transforms[t];
+          var src = raw.verts;
+          for (var i = 0; i < raw.triCount; i++) {
+            var s = i * 9;
+            var a = fn(src[s], src[s + 1], src[s + 2]);
+            var b = fn(src[s + 3], src[s + 4], src[s + 5]);
+            var c = fn(src[s + 6], src[s + 7], src[s + 8]);
+            var n = vNorm(vCross(vSub(b, a), vSub(c, a)));
+            pos[w] = a[0]; pos[w + 1] = a[1]; pos[w + 2] = a[2];
+            pos[w + 3] = b[0]; pos[w + 4] = b[1]; pos[w + 5] = b[2];
+            pos[w + 6] = c[0]; pos[w + 7] = c[1]; pos[w + 8] = c[2];
+            norm[w] = n[0]; norm[w + 1] = n[1]; norm[w + 2] = n[2];
+            norm[w + 3] = n[0]; norm[w + 4] = n[1]; norm[w + 5] = n[2];
+            norm[w + 6] = n[0]; norm[w + 7] = n[1]; norm[w + 8] = n[2];
+            w += 9;
+          }
+        }
+        return { pos: pos, norm: norm, triCount: totalTris };
+      }
+
+      // ------------------------------------------------------------------
+      // Assembly Catalog (11 CAD Parts + Nominal Wheels/Skids)
+      // ------------------------------------------------------------------
+      var PROC_PARTS = [
+        {
+          id: "gi_base",
+          label: "24G GI T-Baseplate",
+          sub: "0.70 mm · 143.3 g",
+          hex: "#94a3b8",
+          rgb: [0.58, 0.64, 0.72],
+          alpha: 1.0,
+          visible: true,
+          build: buildGiBaseplateGeometry
+        },
+        {
+          id: "gi_plow",
+          label: "20G GI Front Plow (20°)",
+          sub: "1.00 mm · 113.3 g",
+          hex: "#64748b",
+          rgb: [0.39, 0.45, 0.55],
+          alpha: 1.0,
+          visible: true,
+          build: buildGiPlowGeometry
+        },
+        {
+          id: "wheels",
+          label: "Drive Wheels (2×)",
+          sub: "70 × 40 mm nominal",
+          hex: "#334155",
+          rgb: [0.23, 0.28, 0.36],
+          alpha: 0.36,
+          visible: true,
+          build: buildWheelsGeometry
+        },
+        {
+          id: "skids",
+          label: "Front PTFE Skids (2×)",
+          sub: "Ø16 × 7 mm · x=170",
+          hex: "#cbd5e1",
+          rgb: [0.82, 0.85, 0.89],
+          alpha: 1.0,
+          visible: true,
+          build: buildSkidsGeometry
+        }
+      ];
+
+      var STL_PARTS = [
+        {
+          id: "petg_wheel_hub_6mm",
+          file: "./cad/petg_wheel_hub_6mm.stl",
+          label: "Wheel Hubs 6 mm (2×)",
+          sub: "17.2 g · 100% infill",
+          hex: "#38bdf8",
+          rgb: [0.22, 0.74, 0.97],
+          visible: true,
+          transforms: [
+            function (x, y, z) { return [60.0 + x, -74.0 - z, 35.0 + y]; },
+            function (x, y, z) { return [60.0 + x, 74.0 + z, 35.0 - y]; }
+          ]
+        },
+        {
+          id: "petg_tof_bezel_5x",
+          file: "./cad/petg_tof_bezel_5x.stl",
+          label: "5× VL53L0X Bezel",
+          sub: "30.1 g est. · 22 mm recess",
+          hex: "#22c55e",
+          rgb: [0.13, 0.77, 0.37],
+          visible: true,
+          transforms: [function (x, y, z) { return [x, y, z]; }]
+        },
+        {
+          id: "petg_tcrt_skirt",
+          file: "./cad/petg_tcrt_skirt.stl",
+          label: "TCRT5000 Skirts (6×)",
+          sub: "9.4 g · BL/BR/ML/MR/FL/FR",
+          hex: "#475569",
+          rgb: [0.32, 0.39, 0.48],
+          visible: true,
+          transforms: [
+            function (x, y, z) { return [22.0 + x - 7.0, -58.0 + y - 8.0, z]; },
+            function (x, y, z) { return [22.0 + x - 7.0, 58.0 + y - 8.0, z]; },
+            function (x, y, z) { return [108.0 + x - 7.0, -92.0 + y - 8.0, z]; },
+            function (x, y, z) { return [108.0 + x - 7.0, 92.0 + y - 8.0, z]; },
+            function (x, y, z) { return [150.0 + x - 7.0, -95.0 + y - 8.0, z]; },
+            function (x, y, z) { return [150.0 + x - 7.0, 95.0 + y - 8.0, z]; }
+          ]
+        },
+        {
+          id: "petg_thermal_shelf",
+          file: "./cad/petg_thermal_shelf.stl",
+          label: "Thermal Shelf",
+          sub: "13.0 g · BTS7960 deck",
+          hex: "#f59e0b",
+          rgb: [0.96, 0.62, 0.04],
+          visible: true,
+          transforms: [function (x, y, z) { return [x, y, z]; }]
+        },
+        {
+          id: "petg_motor_clamp_37mm",
+          file: "./cad/petg_motor_clamp_37mm.stl",
+          label: "Motor Clamps 37 mm (2×)",
+          sub: "34.6 g · 100% infill",
+          hex: "#0891b2",
+          rgb: [0.05, 0.59, 0.72],
+          visible: true,
+          transforms: [
+            function (x, y, z) { return [x, y - 41.0, z]; },
+            function (x, y, z) { return [x, y + 41.0, z]; }
+          ]
+        },
+        {
+          id: "petg_lipo_cradle",
+          file: "./cad/petg_lipo_cradle.stl",
+          label: "3S LiPo Cradle",
+          sub: "12.4 g est. · firewall rib",
+          hex: "#dc2626",
+          rgb: [0.86, 0.24, 0.24],
+          visible: true,
+          transforms: [function (x, y, z) { return [x, y, z]; }]
+        },
+        {
+          id: "petg_rear_panel_kcd4",
+          file: "./cad/petg_rear_panel_kcd4.stl",
+          label: "Rear KCD4 Panel",
+          sub: "18.2 g est. · DIP/start/IR",
+          hex: "#14b8a6",
+          rgb: [0.08, 0.72, 0.65],
+          visible: true,
+          transforms: [function (x, y, z) { return [x, y, z]; }]
+        },
+        {
+          id: "petg_plow_gusset",
+          file: "./cad/petg_plow_gusset.stl",
+          label: "Plow Gussets (2×)",
+          sub: "14.9 g est. · 20° brace",
+          hex: "#84cc16",
+          rgb: [0.52, 0.80, 0.09],
+          visible: true,
+          transforms: [
+            function (x, y, z) { return [x, y - 92.0, z]; },
+            function (x, y, z) { return [x, y + 92.0, z]; }
+          ]
+        },
+        {
+          id: "petg_fit_coupon",
+          file: "./cad/petg_fit_coupon.stl",
+          label: "Fit Coupon (standalone)",
+          sub: "5.3 g · off-robot gauge",
+          hex: "#d97706",
+          rgb: [0.85, 0.47, 0.02],
+          visible: false,
+          transforms: [function (x, y, z) { return [x + 15.0, y + 148.0, z]; }]
+        }
+      ];
+
+      // ------------------------------------------------------------------
+      // WebGL1 Initialization & Shaders
+      // ------------------------------------------------------------------
+      var canvas = document.getElementById("cad-canvas");
+      var gl = canvas.getContext("webgl", { antialias: true, alpha: false, depth: true }) ||
+               canvas.getContext("experimental-webgl", { antialias: true, alpha: false, depth: true });
+
+      var errorBanner = document.getElementById("error-banner");
+      var errorTitle = document.getElementById("error-title");
+      var errorDesc = document.getElementById("error-desc");
+      var loadStatus = document.getElementById("load-status");
+      var a11yAnnounce = document.getElementById("a11y-announce");
+
+      function showBanner(title, desc) {
+        if (errorTitle) errorTitle.textContent = title;
+        if (errorDesc) errorDesc.innerHTML = desc;
+        if (errorBanner) errorBanner.classList.add("visible");
+      }
+
+      if (!gl) {
+        if (loadStatus) {
+          loadStatus.textContent = "WebGL unavailable";
+          loadStatus.classList.add("err");
+        }
+        showBanner(
+          "WebGL is unavailable in this browser",
+          "Enable hardware or software WebGL rendering and reload this page to inspect the 3D robot assembly."
+        );
+        return;
+      }
+
+      function compileShader(type, src) {
+        var sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh) || "Shader compile error");
+        }
+        return sh;
+      }
+
+      function createProgram(vsSrc, fsSrc) {
+        var p = gl.createProgram();
+        gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(p) || "Program link error");
+        }
+        return p;
+      }
+
+      var meshProg = createProgram(
+        "attribute vec3 aPos;\n" +
+        "attribute vec3 aNorm;\n" +
+        "uniform mat4 uVP;\n" +
+        "varying vec3 vWorldPos;\n" +
+        "varying vec3 vNorm;\n" +
+        "void main() {\n" +
+        "  vWorldPos = aPos;\n" +
+        "  vNorm = aNorm;\n" +
+        "  gl_Position = uVP * vec4(aPos, 1.0);\n" +
+        "}\n",
+        "precision mediump float;\n" +
+        "uniform vec3 uColor;\n" +
+        "uniform float uAlpha;\n" +
+        "uniform vec3 uViewPos;\n" +
+        "uniform vec3 uLightKey;\n" +
+        "uniform vec3 uLightFill;\n" +
+        "uniform float uAmbient;\n" +
+        "varying vec3 vWorldPos;\n" +
+        "varying vec3 vNorm;\n" +
+        "void main() {\n" +
+        "  vec3 n = normalize(vNorm);\n" +
+        "  if (!gl_FrontFacing) n = -n;\n" +
+        "  vec3 v = normalize(uViewPos - vWorldPos);\n" +
+        "  float key = max(dot(n, normalize(uLightKey)), 0.0);\n" +
+        "  float fill = max(dot(n, normalize(uLightFill)), 0.0);\n" +
+        "  float hemi = 0.5 + 0.5 * n.z;\n" +
+        "  float rim = pow(1.0 - max(dot(n, v), 0.0), 2.4);\n" +
+        "  vec3 col = uColor * (uAmbient + 0.18 * hemi + 0.54 * key + 0.22 * fill) + vec3(0.08) * rim * key;\n" +
+        "  gl_FragColor = vec4(clamp(col, 0.0, 1.0), uAlpha);\n" +
+        "}\n"
+      );
+
+      var lineProg = createProgram(
+        "attribute vec3 aPos;\n" +
+        "uniform mat4 uVP;\n" +
+        "void main() {\n" +
+        "  gl_Position = uVP * vec4(aPos, 1.0);\n" +
+        "}\n",
+        "precision mediump float;\n" +
+        "uniform vec4 uLineColor;\n" +
+        "void main() {\n" +
+        "  gl_FragColor = uLineColor;\n" +
+        "}\n"
+      );
+
+      var meshLoc = {
+        aPos: gl.getAttribLocation(meshProg, "aPos"),
+        aNorm: gl.getAttribLocation(meshProg, "aNorm"),
+        uVP: gl.getUniformLocation(meshProg, "uVP"),
+        uColor: gl.getUniformLocation(meshProg, "uColor"),
+        uAlpha: gl.getUniformLocation(meshProg, "uAlpha"),
+        uViewPos: gl.getUniformLocation(meshProg, "uViewPos"),
+        uLightKey: gl.getUniformLocation(meshProg, "uLightKey"),
+        uLightFill: gl.getUniformLocation(meshProg, "uLightFill"),
+        uAmbient: gl.getUniformLocation(meshProg, "uAmbient")
+      };
+
+      var lineLoc = {
+        aPos: gl.getAttribLocation(lineProg, "aPos"),
+        uVP: gl.getUniformLocation(lineProg, "uVP"),
+        uLineColor: gl.getUniformLocation(lineProg, "uLineColor")
+      };
+
+      function makeBuffer(data) {
+        var buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        return buf;
+      }
+
+      // Upload procedural meshes & overlays
+      var procBuffers = {};
+      for (var pIdx = 0; pIdx < PROC_PARTS.length; pIdx++) {
+        var part = PROC_PARTS[pIdx];
+        var g = part.build();
+        procBuffers[part.id] = {
+          posBuf: makeBuffer(g.pos),
+          normBuf: makeBuffer(g.norm),
+          vertCount: g.pos.length / 3,
+          edgeBuf: g.edges ? makeBuffer(g.edges) : null,
+          edgeCount: g.edges ? g.edges.length / 3 : 0
+        };
+      }
+
+      var stlBuffers = {};
+
+      var boxLines = buildBoxWireframe(0, -125, 0, 250, 125, 250);
+      var boxBuf = makeBuffer(boxLines);
+      var boxCount = boxLines.length / 3;
+
+      var gridLines = buildFloorGrid();
+      var gridBuf = makeBuffer(gridLines);
+      var gridCount = gridLines.length / 3;
+
+      var tofGeom = buildToFConesGeometry();
+      var tofPosBuf = makeBuffer(tofGeom.pos);
+      var tofNormBuf = makeBuffer(tofGeom.norm);
+      var tofVertCount = tofGeom.pos.length / 3;
+      var tofRayBuf = makeBuffer(tofGeom.rays);
+      var tofRayCount = tofGeom.rays.length / 3;
+      var tofRingBuf = makeBuffer(tofGeom.rings);
+      var tofRingCount = tofGeom.rings.length / 3;
+
+      var cgGeom = buildCgCrosshair(90.9, 0.0, 30.3);
+      var cgSpherePosBuf = makeBuffer(cgGeom.sphere.pos);
+      var cgSphereNormBuf = makeBuffer(cgGeom.sphere.norm);
+      var cgSphereCount = cgGeom.sphere.pos.length / 3;
+      var cgLinesBuf = makeBuffer(cgGeom.lines);
+      var cgLinesCount = cgGeom.lines.length / 3;
+
+      // ------------------------------------------------------------------
+      // Camera State, Presets & Smooth Transitions
+      // ------------------------------------------------------------------
+      var PRESETS = {
+        iso:   { azim: -38 * Math.PI / 180, elev: 24 * Math.PI / 180, dist: 680, target: [125, 0, 88] },
+        top:   { azim: -90 * Math.PI / 180, elev: 89.6 * Math.PI / 180, dist: 660, target: [125, 0, 10] },
+        side:  { azim: -90 * Math.PI / 180, elev: 0, dist: 600, target: [125, 0, 112] },
+        front: { azim: 0, elev: 2 * Math.PI / 180, dist: 590, target: [125, 0, 112] }
+      };
+
+      var cam = {
+        azim: PRESETS.iso.azim,
+        elev: PRESETS.iso.elev,
+        dist: PRESETS.iso.dist,
+        target: PRESETS.iso.target.slice()
+      };
+
+      var camGoal = null;
+      var animStart = 0;
+      var camStart = null;
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var renderPending = false;
+
+      function setPreset(name) {
+        var pr = PRESETS[name] || PRESETS.iso;
+        var btns = document.querySelectorAll("[data-preset]");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle("active", btns[i].getAttribute("data-preset") === name);
+        }
+        if (reducedMotion) {
+          cam.azim = pr.azim;
+          cam.elev = pr.elev;
+          cam.dist = pr.dist;
+          cam.target = pr.target.slice();
+          camGoal = null;
+          requestRender();
+        } else {
+          camStart = { azim: cam.azim, elev: cam.elev, dist: cam.dist, target: cam.target.slice() };
+          camGoal = { azim: pr.azim, elev: pr.elev, dist: pr.dist, target: pr.target.slice() };
+          animStart = performance.now();
+          requestRender();
+        }
+        if (a11yAnnounce) a11yAnnounce.textContent = "Camera set to " + name + " view.";
+      }
+
+      function computeCameraBasis() {
+        var ce = Math.cos(cam.elev), se = Math.sin(cam.elev);
+        var ca = Math.cos(cam.azim), sa = Math.sin(cam.azim);
+        var eye = [
+          cam.target[0] + cam.dist * ce * ca,
+          cam.target[1] + cam.dist * ce * sa,
+          cam.target[2] + cam.dist * se
+        ];
+        var forward = [-ce * ca, -ce * sa, -se];
+        var right = [-sa, ca, 0];
+        var up = vCross(right, forward);
+        var view = new Float32Array([
+          right[0], up[0], -forward[0], 0,
+          right[1], up[1], -forward[1], 0,
+          right[2], up[2], -forward[2], 0,
+          -vDot(right, eye), -vDot(up, eye), vDot(forward, eye), 1
+        ]);
+        return { eye: eye, right: right, up: up, forward: forward, view: view };
+      }
+
+      function updateAxisGizmo(right, up) {
+        var axes = [
+          { vec: [1, 0, 0], lineId: "gizmo-x", textId: "gizmo-tx" },
+          { vec: [0, 1, 0], lineId: "gizmo-y", textId: "gizmo-ty" },
+          { vec: [0, 0, 1], lineId: "gizmo-z", textId: "gizmo-tz" }
+        ];
+        var len = 21;
+        var cx = 34, cy = 34;
+        for (var i = 0; i < axes.length; i++) {
+          var a = axes[i];
+          var px = vDot(right, a.vec) * len;
+          var py = -vDot(up, a.vec) * len;
+          var line = document.getElementById(a.lineId);
+          var txt = document.getElementById(a.textId);
+          if (line) {
+            line.setAttribute("x2", (cx + px).toFixed(1));
+            line.setAttribute("y2", (cy + py).toFixed(1));
+          }
+          if (txt) {
+            txt.setAttribute("x", (cx + px * 1.28 - 3).toFixed(1));
+            txt.setAttribute("y", (cy + py * 1.28 + 3).toFixed(1));
+          }
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Drawing Routine
+      // ------------------------------------------------------------------
+      var ovBox = document.getElementById("ov-box");
+      var ovTof = document.getElementById("ov-tof");
+      var ovCg = document.getElementById("ov-cg");
+      var ovGrid = document.getElementById("ov-grid");
+
+      function drawMesh(buf, rgb, alpha) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf.posBuf);
+        gl.vertexAttribPointer(meshLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(meshLoc.aPos);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf.normBuf);
+        gl.vertexAttribPointer(meshLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(meshLoc.aNorm);
+        gl.uniform3f(meshLoc.uColor, rgb[0], rgb[1], rgb[2]);
+        gl.uniform1f(meshLoc.uAlpha, alpha);
+        gl.drawArrays(gl.TRIANGLES, 0, buf.vertCount);
+      }
+
+      function drawLines(buf, count, r, g, b, a) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.vertexAttribPointer(lineLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(lineLoc.aPos);
+        gl.uniform4f(lineLoc.uLineColor, r, g, b, a);
+        gl.drawArrays(gl.LINES, 0, count);
+      }
+
+      function resizeCanvas() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var rect = canvas.getBoundingClientRect();
+        var w = Math.max(1, Math.round(rect.width * dpr));
+        var h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, w, h);
+        return w / h;
+      }
+
+      function render(now) {
+        renderPending = false;
+        if (camGoal && camStart) {
+          var t = Math.min(1, (now - animStart) / 260);
+          var e = 1 - Math.pow(1 - t, 3);
+          cam.azim = camStart.azim + (camGoal.azim - camStart.azim) * e;
+          cam.elev = camStart.elev + (camGoal.elev - camStart.elev) * e;
+          cam.dist = camStart.dist + (camGoal.dist - camStart.dist) * e;
+          cam.target = [
+            camStart.target[0] + (camGoal.target[0] - camStart.target[0]) * e,
+            camStart.target[1] + (camGoal.target[1] - camStart.target[1]) * e,
+            camStart.target[2] + (camGoal.target[2] - camStart.target[2]) * e
+          ];
+          if (t < 1) {
+            requestRender();
+          } else {
+            camGoal = null;
+          }
+        }
+
+        var aspect = resizeCanvas();
+        if (isDark) {
+          gl.clearColor(0.059, 0.071, 0.086, 1.0); // #0f1216
+        } else {
+          gl.clearColor(0.973, 0.980, 0.988, 1.0); // #f8fafc
+        }
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+
+        var basis = computeCameraBasis();
+        updateAxisGizmo(basis.right, basis.up);
+        var proj = mat4Perspective(38 * Math.PI / 180, aspect, 2.0, 4000.0);
+        var vp = mat4Mul(proj, basis.view);
+
+        // 1. Floor grid lines (drawn first behind robot)
+        gl.useProgram(lineProg);
+        gl.uniformMatrix4fv(lineLoc.uVP, false, vp);
+        if (ovGrid && ovGrid.checked) {
+          if (isDark) drawLines(gridBuf, gridCount, 0.24, 0.29, 0.36, 0.55);
+          else drawLines(gridBuf, gridCount, 0.72, 0.77, 0.84, 0.75);
+        }
+
+        // 2. Opaque solid meshes (procedural + loaded PETG STLs)
+        gl.useProgram(meshProg);
+        gl.uniformMatrix4fv(meshLoc.uVP, false, vp);
+        gl.uniform3f(meshLoc.uViewPos, basis.eye[0], basis.eye[1], basis.eye[2]);
+        gl.uniform3f(meshLoc.uLightKey, 0.55, -0.45, 0.85);
+        gl.uniform3f(meshLoc.uLightFill, -0.65, 0.55, 0.35);
+        gl.uniform1f(meshLoc.uAmbient, isDark ? 0.32 : 0.38);
+
+        for (var i = 0; i < PROC_PARTS.length; i++) {
+          var pp = PROC_PARTS[i];
+          if (pp.visible && pp.alpha >= 1.0) {
+            drawMesh(procBuffers[pp.id], pp.rgb, 1.0);
+          }
+        }
+        for (var j = 0; j < STL_PARTS.length; j++) {
+          var sp = STL_PARTS[j];
+          if (sp.visible && stlBuffers[sp.id]) {
+            drawMesh(stlBuffers[sp.id], sp.rgb, 1.0);
+          }
+        }
+        if (ovCg && ovCg.checked) {
+          drawMesh({ posBuf: cgSpherePosBuf, normBuf: cgSphereNormBuf, vertCount: cgSphereCount }, [0.96, 0.62, 0.04], 1.0);
+        }
+
+        // 3. Crisp crease outlines on GI sheets, skids, wheels, and overlays
+        gl.useProgram(lineProg);
+        gl.uniformMatrix4fv(lineLoc.uVP, false, vp);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        for (var k = 0; k < PROC_PARTS.length; k++) {
+          var pe = PROC_PARTS[k];
+          var pb = procBuffers[pe.id];
+          if (pe.visible && pb.edgeBuf) {
+            if (pe.id === "wheels") {
+              drawLines(pb.edgeBuf, pb.edgeCount, isDark ? 0.55 : 0.30, isDark ? 0.64 : 0.36, isDark ? 0.74 : 0.45, 0.72);
+            } else {
+              drawLines(pb.edgeBuf, pb.edgeCount, isDark ? 0.08 : 0.12, isDark ? 0.10 : 0.16, isDark ? 0.13 : 0.22, 0.72);
+            }
+          }
+        }
+
+        if (ovBox && ovBox.checked) {
+          drawLines(boxBuf, boxCount, isDark ? 0.96 : 0.71, isDark ? 0.62 : 0.33, isDark ? 0.04 : 0.04, 0.90);
+        }
+
+        if (ovCg && ovCg.checked) {
+          drawLines(cgLinesBuf, cgLinesCount, isDark ? 0.96 : 0.71, isDark ? 0.62 : 0.33, isDark ? 0.04 : 0.04, 0.95);
+        }
+
+        if (ovTof && ovTof.checked) {
+          drawLines(tofRayBuf, tofRayCount, isDark ? 0.22 : 0.01, isDark ? 0.74 : 0.41, isDark ? 0.97 : 0.63, 0.85);
+          drawLines(tofRingBuf, tofRingCount, isDark ? 0.22 : 0.01, isDark ? 0.74 : 0.41, isDark ? 0.97 : 0.63, 0.55);
+        }
+
+        // 4. Translucent meshes (nominal wheels + 5x ToF cones)
+        gl.useProgram(meshProg);
+        gl.uniformMatrix4fv(meshLoc.uVP, false, vp);
+        gl.depthMask(false);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1.5, 1.5);
+
+        for (var m = 0; m < PROC_PARTS.length; m++) {
+          var pt = PROC_PARTS[m];
+          if (pt.visible && pt.alpha < 1.0) {
+            drawMesh(procBuffers[pt.id], pt.rgb, pt.alpha);
+          }
+        }
+
+        if (ovTof && ovTof.checked) {
+          drawMesh(
+            { posBuf: tofPosBuf, normBuf: tofNormBuf, vertCount: tofVertCount },
+            isDark ? [0.22, 0.74, 0.97] : [0.01, 0.41, 0.63],
+            isDark ? 0.14 : 0.12
+          );
+        }
+
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.depthMask(true);
+
+        // 5. X-ray CG indicator so CG stays visible through the thermal shelf
+        if (ovCg && ovCg.checked) {
+          gl.disable(gl.DEPTH_TEST);
+          gl.useProgram(lineProg);
+          gl.uniformMatrix4fv(lineLoc.uVP, false, vp);
+          drawLines(cgLinesBuf, cgLinesCount, isDark ? 0.96 : 0.71, isDark ? 0.62 : 0.33, isDark ? 0.04 : 0.04, 0.88);
+          gl.useProgram(meshProg);
+          gl.uniformMatrix4fv(meshLoc.uVP, false, vp);
+          drawMesh({ posBuf: cgSpherePosBuf, normBuf: cgSphereNormBuf, vertCount: cgSphereCount }, [0.96, 0.62, 0.04], 0.90);
+          gl.enable(gl.DEPTH_TEST);
+        }
+
+        gl.disable(gl.BLEND);
+      }
+
+      function requestRender() {
+        if (!renderPending) {
+          renderPending = true;
+          requestAnimationFrame(render);
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Sidebar Toggle UI Builder
+      // ------------------------------------------------------------------
+      function createPartRow(item, subOverride) {
+        var label = document.createElement("label");
+        label.className = "toggle-item";
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = item.visible;
+        input.dataset.partId = item.id;
+        input.addEventListener("change", function () {
+          item.visible = input.checked;
+          requestRender();
+        });
+
+        var swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = item.hex;
+
+        var meta = document.createElement("span");
+        meta.className = "toggle-meta";
+        var title = document.createElement("span");
+        title.className = "toggle-name";
+        title.textContent = item.label;
+        var sub = document.createElement("span");
+        sub.className = "toggle-sub";
+        sub.id = "sub-" + item.id;
+        sub.textContent = subOverride || item.sub;
+
+        meta.appendChild(title);
+        meta.appendChild(sub);
+        label.appendChild(input);
+        label.appendChild(swatch);
+        label.appendChild(meta);
+        return label;
+      }
+
+      var procList = document.getElementById("proc-parts-list");
+      for (var i0 = 0; i0 < PROC_PARTS.length; i0++) {
+        procList.appendChild(createPartRow(PROC_PARTS[i0]));
+      }
+      var stlList = document.getElementById("stl-parts-list");
+      for (var i1 = 0; i1 < STL_PARTS.length; i1++) {
+        stlList.appendChild(createPartRow(STL_PARTS[i1]));
+      }
+
+      function setAllParts(state) {
+        var all = PROC_PARTS.concat(STL_PARTS);
+        for (var i = 0; i < all.length; i++) {
+          if (state && all[i].id === "petg_fit_coupon") continue;
+          all[i].visible = state;
+        }
+        var cbs = document.querySelectorAll('input[data-part-id]');
+        for (var j = 0; j < cbs.length; j++) {
+          var id = cbs[j].dataset.partId;
+          if (state && id === "petg_fit_coupon") continue;
+          cbs[j].checked = state;
+        }
+        requestRender();
+      }
+
+      document.getElementById("btn-all-parts").addEventListener("click", function () { setAllParts(true); });
+      document.getElementById("btn-none-parts").addEventListener("click", function () { setAllParts(false); });
+
+      [ovBox, ovTof, ovCg, ovGrid].forEach(function (el) {
+        if (el) el.addEventListener("change", requestRender);
+      });
+
+      var presetBtns = document.querySelectorAll("[data-preset]");
+      for (var pb = 0; pb < presetBtns.length; pb++) {
+        presetBtns[pb].addEventListener("click", function (ev) {
+          setPreset(ev.currentTarget.getAttribute("data-preset"));
+        });
+      }
+      document.getElementById("btn-reset").addEventListener("click", function () { setPreset("iso"); });
+
+      // ------------------------------------------------------------------
+      // Mouse, Touch & Keyboard Camera Controls
+      // ------------------------------------------------------------------
+      var dragMode = null;
+      var lastX = 0, lastY = 0;
+      var activePointers = new Map();
+      var lastPinchDist = null;
+      var lastPinchMid = null;
+
+      function clearPresetActive() {
+        var btns = document.querySelectorAll("[data-preset]");
+        for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+      }
+
+      function panByPixels(dx, dy) {
+        var basis = computeCameraBasis();
+        var scale = cam.dist * 0.0012;
+        cam.target[0] -= (basis.right[0] * dx - basis.up[0] * dy) * scale;
+        cam.target[1] -= (basis.right[1] * dx - basis.up[1] * dy) * scale;
+        cam.target[2] -= (basis.right[2] * dx - basis.up[2] * dy) * scale;
+        camGoal = null;
+        clearPresetActive();
+        requestRender();
+      }
+
+      function orbitByPixels(dx, dy) {
+        cam.azim -= dx * 0.008;
+        cam.elev = Math.max(-Math.PI * 0.495, Math.min(Math.PI * 0.495, cam.elev + dy * 0.008));
+        camGoal = null;
+        clearPresetActive();
+        requestRender();
+      }
+
+      function zoomByFactor(factor) {
+        cam.dist = Math.max(85, Math.min(1400, cam.dist * factor));
+        camGoal = null;
+        requestRender();
+      }
+
+      canvas.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+
+      canvas.addEventListener("pointerdown", function (ev) {
+        canvas.focus({ preventScroll: true });
+        canvas.setPointerCapture(ev.pointerId);
+        activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (activePointers.size === 1) {
+          dragMode = (ev.button === 2 || ev.button === 1 || ev.shiftKey) ? "pan" : "orbit";
+          lastX = ev.clientX;
+          lastY = ev.clientY;
+        } else if (activePointers.size === 2) {
+          dragMode = "pinch";
+          var pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        }
+      });
+
+      canvas.addEventListener("pointermove", function (ev) {
+        if (!activePointers.has(ev.pointerId)) return;
+        activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (activePointers.size === 1) {
+          var dx = ev.clientX - lastX;
+          var dy = ev.clientY - lastY;
+          lastX = ev.clientX;
+          lastY = ev.clientY;
+          if (dragMode === "pan") panByPixels(dx, dy);
+          else if (dragMode === "orbit") orbitByPixels(dx, dy);
+        } else if (activePointers.size === 2 && dragMode === "pinch") {
+          var pts = Array.from(activePointers.values());
+          var dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          var mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+          if (lastPinchDist && dist > 10) zoomByFactor(lastPinchDist / dist);
+          if (lastPinchMid) panByPixels(mid.x - lastPinchMid.x, mid.y - lastPinchMid.y);
+          lastPinchDist = dist;
+          lastPinchMid = mid;
+        }
+      });
+
+      function endPointer(ev) {
+        activePointers.delete(ev.pointerId);
+        if (activePointers.size === 0) {
+          dragMode = null;
+          lastPinchDist = null;
+          lastPinchMid = null;
+        } else if (activePointers.size === 1) {
+          var rem = Array.from(activePointers.values())[0];
+          lastX = rem.x;
+          lastY = rem.y;
+          dragMode = "orbit";
+        }
+      }
+
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+
+      canvas.addEventListener("wheel", function (ev) {
+        ev.preventDefault();
+        zoomByFactor(ev.deltaY > 0 ? 1.1 : 0.91);
+      }, { passive: false });
+
+      canvas.addEventListener("keydown", function (ev) {
+        var step = ev.shiftKey ? 28 : 16;
+        if (ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          if (ev.shiftKey) panByPixels(-step, 0); else orbitByPixels(-step, 0);
+        } else if (ev.key === "ArrowRight") {
+          ev.preventDefault();
+          if (ev.shiftKey) panByPixels(step, 0); else orbitByPixels(step, 0);
+        } else if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          if (ev.shiftKey) panByPixels(0, -step); else orbitByPixels(0, -step);
+        } else if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          if (ev.shiftKey) panByPixels(0, step); else orbitByPixels(0, step);
+        } else if (ev.key === "+" || ev.key === "=") {
+          ev.preventDefault();
+          zoomByFactor(0.88);
+        } else if (ev.key === "-" || ev.key === "_") {
+          ev.preventDefault();
+          zoomByFactor(1.14);
+        } else if (ev.key === "r" || ev.key === "R") {
+          ev.preventDefault();
+          setPreset("iso");
+        } else if (ev.key === "1") {
+          setPreset("iso");
+        } else if (ev.key === "2") {
+          setPreset("top");
+        } else if (ev.key === "3") {
+          setPreset("side");
+        } else if (ev.key === "4") {
+          setPreset("front");
+        }
+      });
+
+      window.addEventListener("resize", requestRender);
+
+      // ------------------------------------------------------------------
+      // Relative Binary STL Loader (with graceful file:// error state)
+      // ------------------------------------------------------------------
+      function loadAllStls() {
+        if (window.location.protocol === "file:") {
+          if (loadStatus) {
+            loadStatus.textContent = "Procedural only (file://)";
+            loadStatus.classList.add("amber");
+          }
+          showBanner(
+            "Local server required to load PETG STLs",
+            "Browsers block relative <code>fetch('./cad/*.stl')</code> calls when opened via <code>file://</code>. Serve the built site locally to view all 9 binary STLs alongside the procedural GI baseplate, 20° plow, wheels, and overlays:"
+          );
+          requestRender();
+          return;
+        }
+
+        var loaded = 0;
+        var failed = 0;
+        var totalTris = 0;
+
+        Promise.all(STL_PARTS.map(function (sp) {
+          return fetch(sp.file)
+            .then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status + " for " + sp.file);
+              return res.arrayBuffer();
+            })
+            .then(function (buf) {
+              var raw = parseBinaryStl(buf, sp.file);
+              var geom = transformStl(raw, sp.transforms);
+              stlBuffers[sp.id] = {
+                posBuf: makeBuffer(geom.pos),
+                normBuf: makeBuffer(geom.norm),
+                vertCount: geom.pos.length / 3
+              };
+              loaded += 1;
+              if (sp.id !== "petg_fit_coupon") totalTris += geom.triCount;
+              var subEl = document.getElementById("sub-" + sp.id);
+              if (subEl) subEl.textContent = sp.sub + " · " + geom.triCount + " tris";
+              if (loadStatus) loadStatus.textContent = "Loading STLs (" + loaded + "/" + STL_PARTS.length + ")";
+              requestRender();
+            })
+            .catch(function (err) {
+              failed += 1;
+              var subEl = document.getElementById("sub-" + sp.id);
+              if (subEl) subEl.textContent = "Failed to load STL";
+              console.warn("STL load failed:", sp.file, err);
+            });
+        })).then(function () {
+          if (failed > 0) {
+            if (loadStatus) {
+              loadStatus.textContent = loaded + "/" + STL_PARTS.length + " STLs loaded";
+              loadStatus.classList.add("amber");
+            }
+            showBanner(
+              "Some STL meshes could not be fetched",
+              "Loaded " + loaded + " of " + STL_PARTS.length + " PETG STLs. Ensure <code>./cad/petg_*.stl</code> files are served alongside <code>cad-viewer.html</code> via a local HTTP server:"
+            );
+          } else {
+            if (loadStatus) {
+              loadStatus.textContent = "9/9 STLs · " + totalTris.toLocaleString() + " tris";
+              loadStatus.classList.add("ok");
+            }
+            if (a11yAnnounce) a11yAnnounce.textContent = "All 9 PETG STL meshes loaded.";
+          }
+          requestRender();
+        });
+      }
+
+      applyTheme(isDark ? "dark" : "light", false);
+      loadAllStls();
+    })();
+  </script>
+</body>
+</html>
