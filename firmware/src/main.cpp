@@ -1,5 +1,5 @@
-// Yantra X — Autonomous Akhada (ESP32-S3 N16R8 Dual-Core Firmware Skeleton)
-// ZERO WIRELESS: No WiFi.h / esp_wifi.h / esp_now.h / BLEDevice.h included.
+// Yantra X — Autonomous Akhada (ESP32-S3 N16R8 Dual-Core Firmware)
+// ZERO WIRELESS: Radio stacks disabled via sdkconfig.defaults; zero wireless headers.
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -7,59 +7,49 @@
 #include <esp_task_wdt.h>
 #include "pins.h"
 #include "config_tuning.h"
+#include "fsm_core.h"
 
 // ---- Shared Snapshots (Core 0 -> Core 1) ----
 struct EdgeSnapshot {
-    bool fl, fr, ml, mr, bl, br;
+    sumo::EdgeInput edge;
     uint16_t raw[6];
     uint32_t timestamp_ms;
 };
 
 struct ToFSnapshot {
-    uint16_t dist_mm[5]; // [0]=0, [1]=-26, [2]=+26, [3]=-65, [4]=+65 deg
-    bool valid[5];
+    sumo::RawToFReading raw;
+    uint32_t seq;
     uint32_t timestamp_ms;
 };
 
 static portMUX_TYPE g_snap_mux = portMUX_INITIALIZER_UNLOCKED;
+static SemaphoreHandle_t g_i2c_mux = nullptr;
+
 static EdgeSnapshot g_edge = {};
 static ToFSnapshot  g_tof  = {};
-static volatile uint8_t g_dip_bits = 0b110; // Default: AUTO_SCAN (110)
-static volatile bool g_start_ir_mode = false;
-static volatile bool g_start_requested = false;
 
-static VL53L0X g_tof_dev[5];
-static int g_edge_pins[6] = {
+static volatile uint8_t  g_dip_bits        = 0b110; // Default: AUTO_SCAN (110)
+static volatile bool     g_start_ir_mode   = false; // DIP4: 0=Manual, 1=IR Start/Stop
+static volatile bool     g_start_requested = false;
+static volatile bool     g_safety_stop     = false;
+static volatile bool     g_reset_stop      = false;
+static volatile uint32_t g_i2c_recoveries  = 0;
+
+static volatile sumo::State g_fsm_state_mirror = sumo::State::WAIT_START;
+static volatile bool        g_countdown_mirror = false;
+
+static VL53L0X g_tof_dev[sumo::TOF_COUNT];
+static const int g_edge_pins[6] = {
     PIN_EDGE_FL, PIN_EDGE_FR, PIN_EDGE_ML,
     PIN_EDGE_MR, PIN_EDGE_BL, PIN_EDGE_BR
 };
 static int g_edge_thresh[6] = {2000, 2000, 2000, 2000, 2000, 2000};
 
-// ---- FSM States (P0..P8 Priority Stack) ----
-enum class State : uint8_t {
-    SAFETY_STOP = 0,
-    EDGE_ESCAPE,
-    UNDER_PUSH_ESCAPE,
-    STALL_DEADLOCK_BREAK,
-    WAIT_START,
-    BENCH_DIAG,
-    OPENING_GAMBIT,
-    PUSH_RAM,
-    TRACK_AND_ALIGN,
-    SEARCH
-};
+static int16_t g_cur_l = 0;
+static int16_t g_cur_r = 0;
+static sumo::SumoFSM g_fsm;
 
-static State    g_state = State::WAIT_START;
-static uint32_t g_state_enter_ms = 0;
-static uint32_t g_match_start_ms = 0;
-static uint32_t g_countdown_start_ms = 0;
-static bool     g_countdown_active = false;
-static uint32_t g_post_edge_until_ms = 0;
-static uint32_t g_last_seen_ms = 0;
-static int8_t   g_last_seen_dir = 1;
-static int16_t  g_cur_l = 0, g_cur_r = 0;
-
-// ---- Motor Helpers (20 kHz LEDC via 74HCT244 buffer) ----
+// ---- Motor Helpers (20 kHz LEDC via 74HCT244 3.3V -> 5V buffer) ----
 static void motorsInit() {
     pinMode(PIN_MOT_EN, OUTPUT);
     digitalWrite(PIN_MOT_EN, LOW); // Safe OFF on boot
@@ -81,18 +71,20 @@ static void motorsBrake() {
     digitalWrite(PIN_MOT_EN, HIGH);
     ledcWrite(0, 0); ledcWrite(1, 0);
     ledcWrite(2, 0); ledcWrite(3, 0);
-    g_cur_l = 0; g_cur_r = 0;
+    g_cur_l = 0;
+    g_cur_r = 0;
 }
 
 static void motorsCoastOff() {
     digitalWrite(PIN_MOT_EN, LOW);
     ledcWrite(0, 0); ledcWrite(1, 0);
     ledcWrite(2, 0); ledcWrite(3, 0);
-    g_cur_l = 0; g_cur_r = 0;
+    g_cur_l = 0;
+    g_cur_r = 0;
 }
 
 static int16_t slewStep(int16_t cur, int16_t tgt) {
-    // Asymmetric ramp: smooth accel, instant brake/reverse
+    // Asymmetric ramp: smooth accel (+12%/5 ms), instant brake/reverse
     if (tgt == 0 || (tgt > 0 && cur < 0) || (tgt < 0 && cur > 0)) return tgt;
     if (abs(tgt) < abs(cur)) return tgt;
     int16_t d = tgt - cur;
@@ -101,9 +93,17 @@ static int16_t slewStep(int16_t cur, int16_t tgt) {
     return tgt;
 }
 
-static void motorsDrivePct(int8_t l_pct, int8_t r_pct) {
-    int16_t tl = (int16_t)constrain(l_pct, -100, 100) * PWM_MAX / 100;
-    int16_t tr = (int16_t)constrain(r_pct, -100, 100) * PWM_MAX / 100;
+static void motorsApply(const sumo::MotorCmd& cmd) {
+    if (!cmd.enable) {
+        motorsCoastOff();
+        return;
+    }
+    if (cmd.brake) {
+        motorsBrake();
+        return;
+    }
+    int16_t tl = static_cast<int16_t>(constrain(cmd.left_pct, -100, 100)) * PWM_MAX / 100;
+    int16_t tr = static_cast<int16_t>(constrain(cmd.right_pct, -100, 100)) * PWM_MAX / 100;
     g_cur_l = slewStep(g_cur_l, tl);
     g_cur_r = slewStep(g_cur_r, tr);
     digitalWrite(PIN_MOT_EN, HIGH);
@@ -114,23 +114,77 @@ static void motorsDrivePct(int8_t l_pct, int8_t r_pct) {
     ledcWrite(3, g_cur_r < 0 ? -g_cur_r : 0);
 }
 
-// ---- PCF8574 DIP Reader (active-LOW) ----
-static uint8_t readPCF8574() {
-    Wire.requestFrom(I2C_ADDR_PCF8574, (uint8_t)1);
-    if (Wire.available()) return (uint8_t)(~Wire.read() & 0x0F);
+// ---- PCF8574 DIP Reader (active-LOW, caller holds g_i2c_mux) ----
+static uint8_t readPCF8574Locked() {
+    Wire.requestFrom(I2C_ADDR_PCF8574, static_cast<uint8_t>(1));
+    if (Wire.available()) {
+        return static_cast<uint8_t>(~Wire.read() & 0x0F);
+    }
     return 0b0110; // Fallback: AUTO_SCAN, manual button
+}
+
+// ---- Runtime I2C 9-Clock SCL Bus-Hang Recovery (Core 0 only) ----
+static void i2cBusRecover9Clocks() {
+    Wire.end();
+
+    pinMode(PIN_I2C_SDA, INPUT_PULLUP);
+    pinMode(PIN_I2C_SCL, OUTPUT_OPEN_DRAIN);
+    digitalWrite(PIN_I2C_SCL, HIGH);
+    delayMicroseconds(10);
+
+    // Clock SCL up to 9 times until stuck slave releases SDA HIGH
+    for (int clk = 0; clk < 9; clk++) {
+        digitalWrite(PIN_I2C_SCL, LOW);
+        delayMicroseconds(5);
+        digitalWrite(PIN_I2C_SCL, HIGH);
+        delayMicroseconds(5);
+        if (digitalRead(PIN_I2C_SDA) == HIGH) {
+            break;
+        }
+    }
+
+    // Emit manual I2C STOP condition: SDA LOW -> SCL HIGH -> SDA HIGH
+    pinMode(PIN_I2C_SDA, OUTPUT_OPEN_DRAIN);
+    digitalWrite(PIN_I2C_SDA, LOW);
+    delayMicroseconds(5);
+    digitalWrite(PIN_I2C_SCL, HIGH);
+    delayMicroseconds(5);
+    digitalWrite(PIN_I2C_SDA, HIGH);
+    delayMicroseconds(10);
+
+    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_CLOCK_HZ);
+}
+
+// ---- Single-Channel VL53L0X XSHUT Re-Init (Core 0 only) ----
+static bool reinitToFChannel(int ch) {
+    if (ch < 0 || ch >= sumo::TOF_COUNT) return false;
+    pinMode(PIN_TOF_XSHUT[ch], OUTPUT_OPEN_DRAIN);
+    digitalWrite(PIN_TOF_XSHUT[ch], LOW);
+    vTaskDelay(pdMS_TO_TICKS(10));
+    digitalWrite(PIN_TOF_XSHUT[ch], HIGH); // Hi-Z, pulled up to 2.8 V by breakout
+    vTaskDelay(pdMS_TO_TICKS(5));
+
+    g_tof_dev[ch].setBus(&Wire);
+    g_tof_dev[ch].setTimeout(TOF_BUS_TIMEOUT_MS);
+    if (!g_tof_dev[ch].init()) {
+        return false;
+    }
+    g_tof_dev[ch].setAddress(TOF_BASE_ADDR + ch);
+    g_tof_dev[ch].setMeasurementTimingBudget(TOF_TIMING_BUDGET_US);
+    g_tof_dev[ch].startContinuous(0);
+    return true;
 }
 
 // ---- 5x VL53L0X Open-Drain XSHUT Boot Sequencing ----
 static bool initToFArray() {
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < sumo::TOF_COUNT; i++) {
         pinMode(PIN_TOF_XSHUT[i], OUTPUT_OPEN_DRAIN);
         digitalWrite(PIN_TOF_XSHUT[i], LOW);
     }
     delay(10);
 
     bool ok_all = true;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < sumo::TOF_COUNT; i++) {
         digitalWrite(PIN_TOF_XSHUT[i], HIGH); // Hi-Z, pulled up to 2.8 V by breakout
         delay(5);
         g_tof_dev[i].setBus(&Wire);
@@ -159,16 +213,17 @@ static void calibrateEdges() {
     }
 }
 
-// ---- Core 0: 1 kHz TCRT5000 ADC1 Polling + Debounce ----
+// ---- Core 0: 1 kHz TCRT5000 ADC1 Polling + 3-of-3 Debounce ----
 static void tcrtTask(void*) {
-    int white_cnt[6] = {}, black_cnt[6] = {};
+    int white_cnt[6] = {};
+    int black_cnt[6] = {};
     bool state[6] = {};
     TickType_t last = xTaskGetTickCount();
 
     for (;;) {
         uint16_t raw[6];
         for (int ch = 0; ch < 6; ch++) {
-            raw[ch] = analogRead(g_edge_pins[ch]);
+            raw[ch] = static_cast<uint16_t>(analogRead(g_edge_pins[ch]));
             bool is_white = raw[ch] < g_edge_thresh[ch];
             if (is_white) {
                 black_cnt[ch] = 0;
@@ -179,9 +234,9 @@ static void tcrtTask(void*) {
             }
         }
         portENTER_CRITICAL(&g_snap_mux);
-        g_edge.fl = state[0]; g_edge.fr = state[1];
-        g_edge.ml = state[2]; g_edge.mr = state[3];
-        g_edge.bl = state[4]; g_edge.br = state[5];
+        g_edge.edge.fl = state[0]; g_edge.edge.fr = state[1];
+        g_edge.edge.ml = state[2]; g_edge.edge.mr = state[3];
+        g_edge.edge.bl = state[4]; g_edge.edge.br = state[5];
         for (int i = 0; i < 6; i++) g_edge.raw[i] = raw[i];
         g_edge.timestamp_ms = millis();
         portEXIT_CRITICAL(&g_snap_mux);
@@ -190,204 +245,190 @@ static void tcrtTask(void*) {
     }
 }
 
-// ---- Core 0: ~50 Hz VL53L0X ToF Polling ----
+// ---- Core 0: ~50 Hz VL53L0X Polling + Non-Blocking I2C Bus Recovery ----
 static void tofTask(void*) {
+    uint32_t last_ok_ms[sumo::TOF_COUNT];
+    uint32_t now0 = millis();
+    for (int i = 0; i < sumo::TOF_COUNT; i++) last_ok_ms[i] = now0;
+    uint32_t seq = 0;
+
     for (;;) {
-        uint16_t d[5];
-        bool v[5];
-        for (int i = 0; i < 5; i++) {
-            uint16_t mm = g_tof_dev[i].readRangeContinuousMillimeters();
-            bool to = g_tof_dev[i].timeoutOccurred();
-            v[i] = !to && mm > 0 && mm < 1900;
-            d[i] = v[i] ? mm : 2000;
+        sumo::RawToFReading reading = {};
+        int hung_ch = -1;
+        uint32_t now = millis();
+
+        if (xSemaphoreTake(g_i2c_mux, pdMS_TO_TICKS(30)) == pdTRUE) {
+            for (int i = 0; i < sumo::TOF_COUNT; i++) {
+                uint16_t mm = g_tof_dev[i].readRangeContinuousMillimeters();
+                bool to = g_tof_dev[i].timeoutOccurred();
+                reading.timeout[i] = to;
+                if (!to) {
+                    last_ok_ms[i] = now;
+                    // Pololu VL53L0X reports >= 8190 on out-of-range / SPAD phase fail
+                    if (mm >= 8190) {
+                        reading.saturated[i] = true;
+                        reading.dist_mm[i]   = 0;
+                    } else {
+                        reading.saturated[i] = (mm < sumo::TOF_SAT_MIN_MM);
+                        reading.dist_mm[i]   = mm;
+                    }
+                } else {
+                    reading.dist_mm[i] = sumo::TOF_INVALID_MM;
+                    if (hung_ch < 0 && (now - last_ok_ms[i] > TOF_BUS_TIMEOUT_MS)) {
+                        hung_ch = i;
+                    }
+                }
+            }
+
+            // Runtime I2C 9-clock SCL recovery + XSHUT channel re-init (Core 0 only;
+            // Core 1 FSM & EDGE_ESCAPE continue running uninterrupted at 200 Hz).
+            if (hung_ch >= 0) {
+                g_i2c_recoveries++;
+                i2cBusRecover9Clocks();
+                if (!reinitToFChannel(hung_ch)) {
+                    initToFArray();
+                }
+                uint32_t t_rec = millis();
+                for (int i = 0; i < sumo::TOF_COUNT; i++) last_ok_ms[i] = t_rec;
+            }
+            xSemaphoreGive(g_i2c_mux);
         }
+
         portENTER_CRITICAL(&g_snap_mux);
-        for (int i = 0; i < 5; i++) { g_tof.dist_mm[i] = d[i]; g_tof.valid[i] = v[i]; }
+        g_tof.raw          = reading;
+        g_tof.seq          = ++seq;
         g_tof.timestamp_ms = millis();
         portEXIT_CRITICAL(&g_snap_mux);
+
         vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
 
-// ---- Core 0: Start Button / IR / Status UI ----
+// ---- Core 0: Start Button / PIN_IR_RX Start & STOP / Status UI ----
 static void startUiTask(void*) {
+    bool ir_armed = false;
+    uint8_t ir_high_cnt = 0;
+    uint8_t ir_low_cnt  = 0;
+
     for (;;) {
-        if (g_state == State::WAIT_START) {
-            uint8_t dip = readPCF8574();
-            g_dip_bits = dip & 0x07;
-            g_start_ir_mode = (dip & 0x08) != 0;
-            if (!g_start_ir_mode && digitalRead(PIN_START_BTN) == LOW) {
-                delay(50);
-                if (digitalRead(PIN_START_BTN) == LOW) g_start_requested = true;
+        sumo::State st = g_fsm_state_mirror;
+
+        // Read PCF8574 DIP switches while idle or in bench diagnostics
+        if (st == sumo::State::WAIT_START || st == sumo::State::BENCH_DIAG) {
+            if (xSemaphoreTake(g_i2c_mux, pdMS_TO_TICKS(20)) == pdTRUE) {
+                uint8_t dip = readPCF8574Locked();
+                xSemaphoreGive(g_i2c_mux);
+                g_dip_bits      = dip & 0x07;
+                g_start_ir_mode = (dip & 0x08) != 0;
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(50));
-    }
-}
 
-static void enterState(State s, uint32_t now) {
-    g_state = s;
-    g_state_enter_ms = now;
+        if (g_start_ir_mode) {
+            // Mode B: External IR Start/Stop Module (JSumo MicroStart / demodulator on PIN_IR_RX)
+            // HIGH = START, falling LOW during active match = immediate P0 SAFETY_STOP
+            bool ir_high = (digitalRead(PIN_IR_RX) == HIGH);
+            if (ir_high) {
+                ir_low_cnt = 0;
+                if (ir_high_cnt < 5) ir_high_cnt++;
+            } else {
+                ir_high_cnt = 0;
+                if (ir_low_cnt < 5) ir_low_cnt++;
+            }
+
+            if (st == sumo::State::WAIT_START && ir_high_cnt >= 2) {
+                ir_armed = true;
+                g_safety_stop = false;
+                g_start_requested = true;
+            } else if (ir_armed && ir_low_cnt >= 2 &&
+                       st != sumo::State::WAIT_START && st != sumo::State::BENCH_DIAG) {
+                // Referee IR STOP -> immediate P0 SAFETY_STOP
+                g_safety_stop = true;
+                ir_armed = false;
+            }
+        } else {
+            // Mode A: Manual tactile start button (active-LOW with 50 ms debounce)
+            if (st == sumo::State::WAIT_START && digitalRead(PIN_START_BTN) == LOW) {
+                vTaskDelay(pdMS_TO_TICKS(50));
+                if (digitalRead(PIN_START_BTN) == LOW) {
+                    g_start_requested = true;
+                }
+            }
+        }
+
+        // Allow manual button hold (200 ms) to clear SAFETY_STOP back to WAIT_START
+        if (st == sumo::State::SAFETY_STOP && digitalRead(PIN_START_BTN) == LOW) {
+            vTaskDelay(pdMS_TO_TICKS(200));
+            if (digitalRead(PIN_START_BTN) == LOW) {
+                g_safety_stop = false;
+                g_reset_stop = true;
+            }
+        }
+
+        // Non-blocking 1 Hz status LED & buzzer indication during 5 s countdown
+        if (g_countdown_mirror) {
+            bool pulse = ((millis() / 500) % 2) == 0;
+            digitalWrite(PIN_STATUS_LED, pulse ? HIGH : LOW);
+            digitalWrite(PIN_BUZZER, pulse ? HIGH : LOW);
+        } else {
+            digitalWrite(PIN_BUZZER, LOW);
+            digitalWrite(PIN_STATUS_LED, (st == sumo::State::SAFETY_STOP) ? LOW : HIGH);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
 }
 
 // ---- Core 1: 200 Hz Deterministic Priority FSM ----
 static void fsmMotorTask(void*) {
     esp_task_wdt_add(NULL);
     TickType_t last = xTaskGetTickCount();
+    uint32_t last_tof_seq = 0;
+    uint32_t last_diag_ms = 0;
+
+    g_fsm.reset(millis());
 
     for (;;) {
         esp_task_wdt_reset();
         uint32_t now = millis();
 
-        EdgeSnapshot edge;
-        ToFSnapshot  tof;
+        EdgeSnapshot edge_snap;
+        ToFSnapshot  tof_snap;
         portENTER_CRITICAL(&g_snap_mux);
-        edge = g_edge;
-        tof  = g_tof;
+        edge_snap = g_edge;
+        tof_snap  = g_tof;
         portEXIT_CRITICAL(&g_snap_mux);
 
-        uint16_t gate_mm = (now < g_post_edge_until_ms) ? TOF_GATE_POST_EDGE_MM : TOF_GATE_NORMAL_MM;
-        uint16_t best_mm = 2000;
-        int best_idx = -1;
-        for (int i = 0; i < 5; i++) {
-            if (tof.valid[i] && tof.dist_mm[i] <= gate_mm && tof.dist_mm[i] < best_mm) {
-                best_mm = tof.dist_mm[i];
-                best_idx = i;
-            }
-        }
-        if (best_idx >= 0) {
-            g_last_seen_ms = now;
-            if (TOF_ANGLE_DEG[best_idx] != 0.0f) {
-                g_last_seen_dir = (TOF_ANGLE_DEG[best_idx] > 0.0f) ? 1 : -1;
-            }
-        }
+        sumo::FsmInput in = {};
+        in.now_ms        = now;
+        in.edge          = edge_snap.edge;
+        in.raw_tof       = tof_snap.raw;
+        in.tof_updated   = (tof_snap.seq != last_tof_seq);
+        last_tof_seq     = tof_snap.seq;
+        in.dip_bits      = g_dip_bits;
+        in.start_trigger = g_start_requested;
+        in.safety_stop   = g_safety_stop;
+        in.reset_stop    = g_reset_stop;
 
-        bool front_edge = edge.fl || edge.fr || edge.ml || edge.mr;
-        bool rear_edge  = edge.bl || edge.br;
-        bool front_close = (tof.valid[0] && tof.dist_mm[0] <= TOF_UNDER_PUSH_MM) ||
-                           (tof.valid[1] && tof.dist_mm[1] <= TOF_UNDER_PUSH_MM) ||
-                           (tof.valid[2] && tof.dist_mm[2] <= TOF_UNDER_PUSH_MM);
+        if (g_start_requested) g_start_requested = false;
+        if (g_reset_stop)      g_reset_stop = false;
 
-        // P1 / P2 Preemption (active match states only)
-        bool in_match = (g_state != State::WAIT_START && g_state != State::BENCH_DIAG &&
-                         g_state != State::SAFETY_STOP);
-        if (in_match && rear_edge && front_close && g_state != State::UNDER_PUSH_ESCAPE) {
-            enterState(State::UNDER_PUSH_ESCAPE, now);
-        } else if (in_match && front_edge && g_state != State::EDGE_ESCAPE &&
-                   g_state != State::UNDER_PUSH_ESCAPE) {
-            enterState(State::EDGE_ESCAPE, now);
-        }
+        sumo::MotorCmd cmd = g_fsm.tick(in);
+        motorsApply(cmd);
 
-        uint32_t dt = now - g_state_enter_ms;
-        switch (g_state) {
-            case State::SAFETY_STOP:
-                motorsCoastOff();
-                break;
+        sumo::State cur_state = g_fsm.state();
+        g_fsm_state_mirror = cur_state;
+        g_countdown_mirror = g_fsm.countdownActive();
 
-            case State::WAIT_START:
-                motorsCoastOff();
-                if (g_dip_bits == 0b111) {
-                    g_countdown_active = false;
-                    enterState(State::BENCH_DIAG, now);
-                } else if (g_start_requested && !g_countdown_active) {
-                    g_start_requested = false;
-                    g_countdown_active = true;
-                    g_countdown_start_ms = now;
-                } else if (g_countdown_active && (now - g_countdown_start_ms >= START_COUNTDOWN_MS)) {
-                    g_countdown_active = false;
-                    g_match_start_ms = now;
-                    enterState(State::OPENING_GAMBIT, now);
-                }
-                break;
-
-            case State::BENCH_DIAG:
-                motorsCoastOff();
-                if (dt > 200) {
-                    Serial.printf("DIP=%u,TOF=%u,%u,%u,%u,%u,TCRT=%u,%u,%u,%u,%u,%u\n",
-                        g_dip_bits,
-                        tof.dist_mm[0], tof.dist_mm[1], tof.dist_mm[2], tof.dist_mm[3], tof.dist_mm[4],
-                        edge.raw[0], edge.raw[1], edge.raw[2], edge.raw[3], edge.raw[4], edge.raw[5]);
-                    g_state_enter_ms = now;
-                }
-                break;
-
-            case State::OPENING_GAMBIT:
-                // Implement DIP 000..110 gambits per docs/strategy-fsm.md §3
-                if (best_idx >= 0 && dt >= 60) {
-                    enterState(State::TRACK_AND_ALIGN, now);
-                } else if (dt >= 250) {
-                    enterState(State::SEARCH, now);
-                } else if (g_dip_bits == 0b000) {
-                    motorsDrivePct(-90, 90);
-                } else if (g_dip_bits == 0b001) {
-                    motorsDrivePct(90, -90);
-                } else {
-                    motorsDrivePct(70, 70);
-                }
-                break;
-
-            case State::EDGE_ESCAPE:
-                if (dt < EDGE_BRAKE_MS) {
-                    motorsBrake();
-                } else if (dt < EDGE_BRAKE_MS + EDGE_REVERSE_MS) {
-                    motorsDrivePct(-80, -80);
-                } else if (dt < EDGE_BRAKE_MS + EDGE_REVERSE_MS + EDGE_SPIN_MS) {
-                    motorsDrivePct(85, -85);
-                } else {
-                    g_post_edge_until_ms = now + POST_EDGE_GATE_MS;
-                    enterState(State::SEARCH, now);
-                }
-                break;
-
-            case State::UNDER_PUSH_ESCAPE:
-                if (dt < UNDER_PUSH_PEEL_MS) {
-                    motorsDrivePct(edge.br ? -30 : 100, edge.br ? 100 : -30);
-                } else if (dt < UNDER_PUSH_PEEL_MS + UNDER_PUSH_ARC_MS) {
-                    motorsDrivePct(95, 55);
-                } else {
-                    enterState(State::SEARCH, now);
-                }
-                break;
-
-            case State::STALL_DEADLOCK_BREAK:
-                if (dt < STALL_BACK_MS) {
-                    motorsDrivePct(-85, -85);
-                } else if (dt < STALL_BACK_MS + STALL_CUT_MS) {
-                    motorsDrivePct(85 * g_last_seen_dir, -85 * g_last_seen_dir);
-                } else if (dt < STALL_BACK_MS + STALL_CUT_MS + STALL_SURGE_MS) {
-                    motorsDrivePct(90, 65);
-                } else {
-                    enterState(State::SEARCH, now);
-                }
-                break;
-
-            case State::PUSH_RAM:
-                motorsDrivePct(100, 100);
-                if (dt >= STALL_TRIGGER_MS) {
-                    enterState(State::STALL_DEADLOCK_BREAK, now);
-                } else if (now - g_last_seen_ms > 150) {
-                    enterState(State::TRACK_AND_ALIGN, now);
-                }
-                break;
-
-            case State::TRACK_AND_ALIGN:
-                if (best_idx == 0 && best_mm <= TOF_CLOSE_RAM_MM) {
-                    enterState(State::PUSH_RAM, now);
-                } else if (now - g_last_seen_ms > TARGET_LOST_MS) {
-                    enterState(State::SEARCH, now);
-                } else if (best_idx >= 0) {
-                    int8_t turn = (int8_t)constrain((int)(TOF_ANGLE_DEG[best_idx] * 1.1f), -70, 70);
-                    motorsDrivePct(70 + turn, 70 - turn);
-                }
-                break;
-
-            case State::SEARCH:
-                if (best_idx >= 0) {
-                    enterState(State::TRACK_AND_ALIGN, now);
-                } else {
-                    motorsDrivePct(55 * g_last_seen_dir, -55 * g_last_seen_dir);
-                }
-                break;
+        // DIP 111 BENCH_DIAG CSV telemetry (motors guaranteed OFF by FSM)
+        if (cur_state == sumo::State::BENCH_DIAG && (now - last_diag_ms >= 200)) {
+            const sumo::FusedToF& f = g_fsm.lastToF();
+            Serial.printf("DIP=%u,TOF=%u,%u,%u,%u,%u,TCRT=%u,%u,%u,%u,%u,%u,I2C_REC=%lu\n",
+                static_cast<unsigned>(g_dip_bits),
+                f.dist_mm[0], f.dist_mm[1], f.dist_mm[2], f.dist_mm[3], f.dist_mm[4],
+                edge_snap.raw[0], edge_snap.raw[1], edge_snap.raw[2],
+                edge_snap.raw[3], edge_snap.raw[4], edge_snap.raw[5],
+                static_cast<unsigned long>(g_i2c_recoveries));
+            last_diag_ms = now;
         }
 
         vTaskDelayUntil(&last, pdMS_TO_TICKS(FSM_PERIOD_MS));
@@ -403,6 +444,9 @@ void setup() {
     pinMode(PIN_STATUS_LED, OUTPUT);
     pinMode(PIN_BUZZER, OUTPUT);
     digitalWrite(PIN_STATUS_LED, HIGH); // Solid ON = autonomous / radio-off
+    digitalWrite(PIN_BUZZER, LOW);
+
+    g_i2c_mux = xSemaphoreCreateMutex();
 
     Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_CLOCK_HZ);
     calibrateEdges();
@@ -410,10 +454,10 @@ void setup() {
 
     esp_task_wdt_init(WDT_TIMEOUT_MS / 1000 + 1, true);
 
-    xTaskCreatePinnedToCore(tcrtTask,     "TCRT",  2048, NULL, 5, NULL, 0);
-    xTaskCreatePinnedToCore(tofTask,      "ToF",   4096, NULL, 4, NULL, 0);
-    xTaskCreatePinnedToCore(startUiTask,  "UI",    2048, NULL, 2, NULL, 0);
-    xTaskCreatePinnedToCore(fsmMotorTask, "FSM",   4096, NULL, 5, NULL, 1);
+    xTaskCreatePinnedToCore(tcrtTask,     "TCRT", 2048, NULL, 5, NULL, 0);
+    xTaskCreatePinnedToCore(tofTask,      "ToF",  4096, NULL, 4, NULL, 0);
+    xTaskCreatePinnedToCore(startUiTask,  "UI",   2048, NULL, 2, NULL, 0);
+    xTaskCreatePinnedToCore(fsmMotorTask, "FSM",  4096, NULL, 5, NULL, 1);
 }
 
 void loop() {
